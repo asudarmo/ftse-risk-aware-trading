@@ -11,9 +11,9 @@ Write in plain British English, following `_docs/writing-style.md`.
 
 ## Commands
 
-To be confirmed and updated by M1. Keep this section accurate.
+Confirmed in M1. Keep this section accurate.
 
-- `uv sync` - install dependencies
+- `uv sync` - install dependencies, including the dev group
 - `uv run pytest` - the whole test suite
 - `uv run pytest tests/test_<name>.py` - one test file
 - `uv run ruff check . && uv run ruff format --check .` - lint and format check
