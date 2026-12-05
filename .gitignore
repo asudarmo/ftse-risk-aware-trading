@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.ruff_cache/
+.pytest_cache/
+
+# Data (never commit data files)
+data/raw/*
+!data/raw/.gitkeep
+data/interim/*
+!data/interim/.gitkeep
+data/snapshot/*
+!data/snapshot/.gitkeep
+*.parquet
+*.duckdb
+mlruns/
+
+# Databricks
+.databricks/
+
+# Jupyter
+.ipynb_checkpoints/
+notebooks/scratch
+
+# Claude Code harness local state
+.claude/
+
+# Secrets
+.env
+
+# OS
+.DS_Store
+Thumbs.db

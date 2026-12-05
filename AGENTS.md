@@ -1,0 +1,89 @@
+# AGENTS.md
+
+A FTSE 350 trading strategy that predicts which stocks will beat the FTSE All-Share over the next 20 trading
+days, adds Bank of England rate and gilt-curve features, and sizes positions with an actuarial-style
+tail-risk model. Built on Databricks Free Edition, with a local snapshot mode. It is the capstone for the
+DataTalksClub Stock Market Analytics Zoomcamp, due 13 Dec 2026. The scope is in `_docs/plan.md`. Read it
+before starting any task.
+
+Audience for all outputs: course peer reviewers and hiring managers for data roles in financial services.
+Write in plain British English, following `_docs/writing-style.md`.
+
+## Commands
+
+To be confirmed and updated by M1. Keep this section accurate.
+
+- `uv sync` - install dependencies
+- `uv run pytest` - the whole test suite
+- `uv run pytest tests/test_<name>.py` - one test file
+- `uv run ruff check . && uv run ruff format --check .` - lint and format check
+- `uv run jupyter lab` - notebooks
+
+## Structure
+
+- `src/ftse_trading/` - installable package. All reusable logic lives here, so the same code runs locally and
+  on Databricks.
+  - `data/` - downloads (yfinance, FRED, Bank of England, ONS) and snapshot loading
+  - `features/` - feature building and feature-set definitions
+  - `models/` - return models, tuning and decision rules
+  - `risk/` - tail-risk frequency and severity models, expected loss
+  - `simulation/` - vectorised and exact simulations, metrics
+  - `signals/` - daily signal sheet and paper portfolio
+  - `monitoring/` - hit rate, calibration, freshness, drift, Telegram message
+- `pipelines/` - Lakeflow declarative pipeline code (bronze, silver, gold)
+- `resources/` - Databricks Asset Bundle job and pipeline definitions (with `databricks.yml` at the root)
+- `notebooks/` - `00_workflow.ipynb` runs the whole flow end to end. Numbered notebooks explain each step.
+  Notebooks import from the package and do not define reusable logic.
+- `scripts/` - command-line entry points and the local scheduled run
+- `data/raw/`, `data/interim/`, `data/snapshot/` - local data. Git-ignored. Never committed.
+- `outputs/` - small aggregated results and charts for the README
+- `tests/` - pytest
+- `_docs/` - plan, process, decisions, log, data sources, team roles, prompts
+
+## Rules
+
+- Never commit data files. The snapshot is published outside GitHub with a download link.
+- No look-ahead. Features use only information public at the close of the prediction date. Macro series are
+  joined on their publication date. Train, validation and test periods are separated by a 20-trading-day gap.
+- Simulations include costs (0.5% stamp duty on purchases plus a spread and commission assumption).
+- The same package code runs in snapshot mode and live mode. No logic only in Databricks notebooks.
+- Downloads are scripted and retry on failure. Record row counts at each layer.
+- Set random seeds.
+- Do not add a dependency without asking.
+- Never commit secrets (Databricks tokens, Telegram bot token, FRED API key). Use `.env` locally and
+  Databricks secrets or GitHub secrets elsewhere.
+- Outputs are research, not investment advice. Say so in the README and the dashboard.
+- Every data, modelling or strategy choice goes in `_docs/decisions.md` (date, decision, why, alternatives).
+- At the end of each session, add a short entry to `_docs/log.md`: done, next, open questions.
+- Commit after each meaningful step with a clear message.
+- All prose follows `_docs/writing-style.md`.
+
+## Decision gates: STOP and ask the user
+
+Present the evidence and options, recommend one, and wait:
+
+1. The stock universe, its source, and how survivorship bias is handled
+2. The target definition (horizon, benchmark, threshold) and the train, validation and test periods
+3. Where each source is downloaded (inside Databricks or via GitHub Actions), after the M1 reachability test
+4. The return model used by the strategies
+5. The tail-risk definition (loss threshold, severity model) and how it sets position sizes and stop-losses
+6. The best strategy and the benchmark it is compared with
+7. Any change to the scope in `_docs/plan.md`, or anything that would spend money
+
+## Verification
+
+- Data layer: row counts by layer, no duplicate stock-days, prices in one unit, expectations pass.
+- QA in a separate session or subagent (see `_docs/process.md`) for data validation, model outputs and
+  simulation code, with an explicit check for look-ahead bias.
+
+## Documents
+
+- `_docs/plan.md` - the project plan (source of truth for scope)
+- `_docs/process.md` - how work is organised (read at the start of every session)
+- `_docs/task-template.md` - template for tasks
+- `_docs/writing-style.md` - writing rules for all prose
+- `_docs/decisions.md` - decision log
+- `_docs/log.md` - session log
+- `_docs/data-sources.md` - sources, access notes and the data dictionary link
+- `_docs/team/` - engineer and QA roles
+- `_docs/prompts/` - prompts used for AI-assisted work
