@@ -1,0 +1,53 @@
+# M1 feasibility checks. Run on demand. Results are recorded in _docs/data-sources.md.
+resources:
+  jobs:
+    feasibility:
+      name: ftse-feasibility
+      tasks:
+        - task_key: sources
+          environment_key: sources
+          spark_python_task:
+            python_file: ../scripts/feasibility/sources.py
+            parameters:
+              - "--src"
+              - "${workspace.file_path}/src"
+              - "--out-dir"
+              - "/Volumes/${var.catalog}/${var.schema}/${resources.volumes.landing.name}/feasibility"
+        - task_key: talib
+          environment_key: base
+          spark_python_task:
+            python_file: ../scripts/feasibility/talib_install.py
+        - task_key: feature_store
+          environment_key: features
+          spark_python_task:
+            python_file: ../scripts/feasibility/feature_store.py
+            parameters: ["--schema", "${var.catalog}.${resources.schemas.ftse.name}"]
+      environments:
+        - environment_key: base
+          spec:
+            environment_version: "4"
+        - environment_key: sources
+          spec:
+            environment_version: "4"
+            dependencies: [yfinance, openpyxl, lxml]
+        - environment_key: features
+          spec:
+            environment_version: "4"
+            dependencies: [databricks-feature-engineering]
+
+    file_arrival:
+      name: ftse-file-arrival-test
+      trigger:
+        pause_status: PAUSED
+        file_arrival:
+          url: /Volumes/${var.catalog}/${var.schema}/${resources.volumes.landing.name}/arrival_test/
+      tasks:
+        - task_key: hello
+          environment_key: default
+          spark_python_task:
+            python_file: ../scripts/hello.py
+            parameters: ["--src", "${workspace.file_path}/src"]
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "4"

@@ -57,3 +57,31 @@ scoring lookups consistent. Reviewers cannot use the Free Edition workspace, so 
 Alternatives: plain Delta tables with Python as-of joins everywhere (kept as the fallback if the feature
 engineering client fails on Free Edition), giving reviewers workspace access (needs tokens and an account).
 Open: exact periods at gate 2. Proposed train 2005–16, validation 2017–21, test 2022 onwards, 20-day gaps.
+
+## 2026-12-05 Repository and dependencies
+Decision: public repo `asudarmo/ftse-risk-aware-trading`. The user approved the runtime dependencies in
+`pyproject.toml` and the dev tools jupyterlab and ipykernel. `databricks-feature-engineering` is installed only
+in the Databricks job environment.
+Why: the local path uses pandas, so it does not need the Databricks-only client.
+Alternatives: approving the modelling packages later.
+
+## 2026-12-05 Gilt yields from the yield-curve spreadsheets
+Decision: use the 2-year and 10-year zero-coupon (spot) nominal yields from the Bank of England yield-curve
+spreadsheets. Bank Rate and SONIA come from the database CSV endpoint.
+Why: the database series found in M1 start at 5 years. Taking both maturities from one source keeps the 2s10s
+slope consistent.
+Alternatives: 5-year and 10-year par yields from the database (no 2-year, changes the planned slope).
+
+## 2026-12-05 Databricks naming and code layout
+Decision: schema `workspace.ftse` and Volume `/Volumes/workspace/ftse/landing/<source>/`, with catalog, schema
+and Volume names as bundle variables. Jobs run scripts from the synced workspace files and import the package
+from `src/`.
+Why: the `workspace` catalog already exists, so no catalog or workspace setting is created. Installing the
+package as a wheel would also force its version pins onto the serverless environment.
+Alternatives: a new `ftse` catalog, building a wheel (revisit in M2).
+
+## 2026-12-05 Free Edition feasibility results
+Decision: keep the planned design. Feature store tables for the as-of join, TA-Lib for indicators, and
+file-arrival triggers available if wanted.
+Why: all checks passed on serverless compute (`_docs/data-sources.md`).
+Alternatives: the fallbacks in the plan (plain Delta joins, a pure-Python indicator library) are not needed.

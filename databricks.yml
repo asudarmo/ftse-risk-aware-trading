@@ -1,0 +1,30 @@
+# Databricks Asset Bundle. Deploy with: databricks bundle deploy --profile ftse
+bundle:
+  name: ftse-trading
+
+include:
+  - resources/*.yml
+
+# Naming scheme: <catalog>.<schema>.<table> and /Volumes/<catalog>/<schema>/<volume>/<source>/
+variables:
+  catalog:
+    description: Existing Unity Catalog catalog. Free Edition provides "workspace".
+    default: workspace
+  schema:
+    description: Schema for all project tables.
+    default: ftse
+  volume:
+    description: Volume for downloaded files, one folder per source.
+    default: landing
+
+# src/ and scripts/ are synced by default. Git-ignored files are not synced.
+sync:
+  exclude:
+    - _docs/**
+    - tests/**
+    - outputs/**
+    - notebooks/**
+
+targets:
+  dev:
+    default: true

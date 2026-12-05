@@ -1,0 +1,12 @@
+resources:
+  schemas:
+    ftse:
+      catalog_name: ${var.catalog}
+      name: ${var.schema}
+      comment: FTSE 350 strategy project
+  volumes:
+    landing:
+      catalog_name: ${var.catalog}
+      schema_name: ${resources.schemas.ftse.name}
+      name: ${var.volume}
+      comment: Downloaded source files, one folder per source

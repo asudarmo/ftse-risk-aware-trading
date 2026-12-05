@@ -1,0 +1,14 @@
+resources:
+  jobs:
+    hello:
+      name: ftse-hello
+      tasks:
+        - task_key: hello
+          environment_key: default
+          spark_python_task:
+            python_file: ../scripts/hello.py
+            parameters: ["--src", "${workspace.file_path}/src"]
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "4"

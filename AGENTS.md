@@ -18,6 +18,11 @@ Confirmed in M1. Keep this section accurate.
 - `uv run pytest tests/test_<name>.py` - one test file
 - `uv run ruff check . && uv run ruff format --check .` - lint and format check
 - `uv run jupyter lab` - notebooks
+- `uv run python -m ftse_trading.data.sample` - download a small sample from every source into `data/raw/`
+- `databricks bundle validate --profile ftse` and `databricks bundle deploy --profile ftse` - check and deploy
+  the Asset Bundle
+- `databricks bundle run hello --profile ftse` - hello-world serverless job
+- `databricks bundle run feasibility --profile ftse` - repeat the Free Edition checks
 
 ## Structure
 
