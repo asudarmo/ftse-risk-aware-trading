@@ -53,8 +53,8 @@ def fetch_prices(
     download=prices.download_many,
     days: int = DAILY_DAYS,
 ) -> pd.DataFrame:
-    """Backfill: full history. Daily: the last `days` trading days, plus the full history of any ticker
-    with a dividend or split in that window, because Yahoo restates its past prices."""
+    """Backfill: full history. Daily: the last `days` trading days, plus the full history of any
+    ticker with a dividend or split in that window, because Yahoo restates its past prices."""
     if not daily:
         return prices.drop_incomplete(download(tickers, HISTORY_START), now)
     recent = download(tickers, now.date() - dt.timedelta(days=2 * days + 10))
