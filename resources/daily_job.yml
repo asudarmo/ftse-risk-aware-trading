@@ -1,0 +1,67 @@
+# One job: download, pipeline, checks. The score task is added in M7, with the schedule.
+resources:
+  pipelines:
+    medallion:
+      name: ftse-medallion
+      catalog: ${var.catalog}
+      schema: ${resources.schemas.ftse.name}
+      serverless: true
+      continuous: false
+      libraries:
+        - file:
+            path: ../pipelines/ftse_pipeline.py
+      configuration:
+        ftse.src: ${workspace.file_path}/src
+        ftse.landing: /Volumes/${var.catalog}/${var.schema}/${resources.volumes.landing.name}
+
+  jobs:
+    daily:
+      name: ftse-daily
+      max_concurrent_runs: 1
+      tasks:
+        - task_key: download
+          environment_key: download
+          spark_python_task:
+            python_file: ../scripts/download.py
+            parameters:
+              - "--src"
+              - "${workspace.file_path}/src"
+              - "--landing"
+              - "/Volumes/${var.catalog}/${var.schema}/${resources.volumes.landing.name}"
+        - task_key: pipeline
+          depends_on:
+            - task_key: download
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.medallion.id}
+        - task_key: checks
+          depends_on:
+            - task_key: pipeline
+          environment_key: base
+          spark_python_task:
+            python_file: ../scripts/table_checks.py
+            parameters: ["--schema", "${var.catalog}.${resources.schemas.ftse.name}"]
+      environments:
+        - environment_key: download
+          spec:
+            environment_version: "4"
+            dependencies: [yfinance, openpyxl, lxml]
+        - environment_key: base
+          spec:
+            environment_version: "4"
+
+    export_snapshot:
+      name: ftse-export-snapshot
+      tasks:
+        - task_key: export
+          environment_key: base
+          spark_python_task:
+            python_file: ../scripts/export_snapshot.py
+            parameters:
+              - "--schema"
+              - "${var.catalog}.${resources.schemas.ftse.name}"
+              - "--out-dir"
+              - "/Volumes/${var.catalog}/${var.schema}/${resources.volumes.landing.name}/snapshot"
+      environments:
+        - environment_key: base
+          spec:
+            environment_version: "4"

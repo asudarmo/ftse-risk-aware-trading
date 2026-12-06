@@ -8,6 +8,7 @@ import yfinance as yf
 
 from ftse_trading.data.cleaning import find_unit_jumps
 from ftse_trading.data.common import retry
+from ftse_trading.data.gold import INDEX_TICKERS, US_TICKERS
 
 __all__ = [
     "INDEX_TICKERS",
@@ -22,9 +23,6 @@ __all__ = [
 ]
 
 SAMPLE_TICKERS = ["LLOY.L", "AV.L", "^FTAS", "^FTSE", "^FTMC"]
-INDEX_TICKERS = ["^FTAS", "^FTSE", "^FTMC"]
-# S&P 500, VIX, Brent, gold and sterling. Treated as known one trading day later.
-US_TICKERS = ["^GSPC", "^VIX", "BZ=F", "GC=F", "GBPUSD=X"]
 
 COLUMNS = [
     "ticker",

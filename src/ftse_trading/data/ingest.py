@@ -7,6 +7,7 @@ so the silver layer can keep the newest copy of a (ticker, date) or (series, dat
 import datetime as dt
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 from ftse_trading.data import macro, prices, universe
@@ -17,8 +18,17 @@ MAX_MISSING_SHARE = 0.02
 
 
 def choose_mode(landing: Path) -> str:
-    """Backfill until a backfill file exists, then daily."""
-    return "daily" if list((landing / "prices").glob("prices_backfill_*.csv")) else "backfill"
+    """Backfill until one has finished, then daily. Macro is written last, so it marks the end."""
+    return "daily" if list((landing / "macro").glob("macro_backfill_*.csv")) else "backfill"
+
+
+def days_to_fetch(landing: Path, now: dt.datetime) -> int:
+    """10 trading days, or more if the last complete download is older than that."""
+    stamps = [f.stem.rsplit("_", 1)[-1] for f in (landing / "macro").glob("macro_*.csv")]
+    if not stamps:
+        return DAILY_DAYS
+    last = dt.datetime.strptime(max(stamps), "%Y%m%dT%H%M%SZ").date()
+    return max(DAILY_DAYS, int(np.busday_count(last, now.date())) + 2)
 
 
 def latest_universe(landing: Path) -> pd.DataFrame | None:
@@ -37,14 +47,18 @@ def write(frame: pd.DataFrame, folder: Path, name: str, now: dt.datetime) -> int
 
 
 def fetch_prices(
-    tickers: list[str], daily: bool, now: dt.datetime, download=prices.download_many
+    tickers: list[str],
+    daily: bool,
+    now: dt.datetime,
+    download=prices.download_many,
+    days: int = DAILY_DAYS,
 ) -> pd.DataFrame:
-    """Backfill: full history. Daily: the last 10 trading days, plus the full history of any ticker
+    """Backfill: full history. Daily: the last `days` trading days, plus the full history of any ticker
     with a dividend or split in that window, because Yahoo restates its past prices."""
     if not daily:
         return prices.drop_incomplete(download(tickers, HISTORY_START), now)
-    recent = download(tickers, now.date() - dt.timedelta(days=30))
-    window = prices.last_trading_days(prices.drop_incomplete(recent, now), DAILY_DAYS)
+    recent = download(tickers, now.date() - dt.timedelta(days=2 * days + 10))
+    window = prices.last_trading_days(prices.drop_incomplete(recent, now), days)
     restated = prices.corporate_action_tickers(window)
     if not restated:
         return window
@@ -59,7 +73,8 @@ def run(landing: Path, mode: str = "auto", now: dt.datetime | None = None) -> di
     now = now or dt.datetime.now(dt.UTC)
     mode = choose_mode(landing) if mode == "auto" else mode
     daily = mode == "daily"
-    print(f"Mode: {mode}")
+    days = days_to_fetch(landing, now)
+    print(f"Mode: {mode}" + (f", last {days} trading days" if daily else ""))
     counts = {}
 
     members = latest_universe(landing)
@@ -69,7 +84,7 @@ def run(landing: Path, mode: str = "auto", now: dt.datetime | None = None) -> di
 
     stocks = sorted(members["ticker"])
     tickers = stocks + prices.INDEX_TICKERS + prices.US_TICKERS
-    frame = fetch_prices(tickers, daily, now)
+    frame = fetch_prices(tickers, daily, now, days=days)
     missing = sorted(set(tickers) - set(frame["ticker"]))
     print(f"Tickers with no data: {missing}")
     benchmarks_missing = set(missing) & set(prices.INDEX_TICKERS + prices.US_TICKERS)
@@ -77,6 +92,6 @@ def run(landing: Path, mode: str = "auto", now: dt.datetime | None = None) -> di
         raise RuntimeError(f"Too much price data missing: {missing}")
     counts["prices"] = write(frame, landing / "prices", f"prices_{mode}", now)
 
-    series = macro.download_macro(daily=daily, days=DAILY_DAYS)
+    series = macro.download_macro(daily=daily, days=days)
     counts["macro"] = write(series, landing / "macro", f"macro_{mode}", now)
     return counts

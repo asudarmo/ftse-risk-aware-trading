@@ -23,6 +23,10 @@ Confirmed in M1. Keep this section accurate.
   the Asset Bundle
 - `databricks bundle run hello --profile ftse` - hello-world serverless job
 - `databricks bundle run feasibility --profile ftse` - repeat the Free Edition checks
+- `databricks bundle run daily --profile ftse` - download, pipeline and data checks (backfill on the first run)
+- `databricks bundle run export_snapshot --profile ftse` - gold tables to parquet in the Volume (private)
+- `uv run python -m ftse_trading.data.local --download` - local mode: download, then silver and gold parquet in
+  `data/interim/`
 
 ## Structure
 

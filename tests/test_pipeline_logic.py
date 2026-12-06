@@ -174,3 +174,15 @@ def test_release_date_comes_from_the_snapshot_in_london_time():
         "months": [{"date": "2026 SEP", "value": "3.6"}],
     }
     assert macro.release_of(payload) == (dt.date(2026, 10, 21), dt.date(2026, 9, 1))
+
+
+def test_mode_and_window_depend_on_the_last_complete_download(tmp_path):
+    now = dt.datetime(2026, 12, 7, 20, tzinfo=dt.UTC)
+    frame = pd.DataFrame({"x": [1]})
+    ingest.write(frame, tmp_path / "prices", "prices_backfill", now - dt.timedelta(days=40))
+    assert ingest.choose_mode(tmp_path) == "backfill"  # macro never arrived
+    ingest.write(frame, tmp_path / "macro", "macro_backfill", now - dt.timedelta(days=40))
+    assert ingest.choose_mode(tmp_path) == "daily"
+    assert ingest.days_to_fetch(tmp_path, now) > 25
+    ingest.write(frame, tmp_path / "macro", "macro_daily", now - dt.timedelta(days=1))
+    assert ingest.days_to_fetch(tmp_path, now) == ingest.DAILY_DAYS

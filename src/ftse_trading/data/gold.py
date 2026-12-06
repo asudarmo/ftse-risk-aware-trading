@@ -2,6 +2,10 @@
 
 import pandas as pd
 
+INDEX_TICKERS = ["^FTAS", "^FTSE", "^FTMC"]
+# S&P 500, VIX, Brent, gold and sterling. Treated as known one trading day later.
+US_TICKERS = ["^GSPC", "^VIX", "BZ=F", "GC=F", "GBPUSD=X"]
+
 
 def stock_days(frame: pd.DataFrame) -> pd.DataFrame:
     """One stock's silver prices plus the daily total return from adjusted prices."""

@@ -84,10 +84,9 @@ because the database series found in M1 start at 5 years and the 2-year yield is
   a London date, is the day its contents were published, and the first snapshot that contains a month gives that
   month's publication date. The timestamp in the `versions` list is when the snapshot was replaced, one release
   later (corrected in M2). The monthly `updateDate` field is the latest revision, so it must not be used
-- **Open for M2:** months published before 2016 need a conservative fixed lag, for example the end of the
-  following month. CPIH was first published in 2013, so values for earlier months were calculated afterwards.
-  CPI (D7G7) would avoid this for 2005–2012
-- Monthly GDP is in the plan but was not sampled in M1
+- **Used from M2:** CPI (D7G7) instead of CPIH, for the whole period. Months before 2016 are dated at the end of
+  the following month. From 2016 the lag is 41 to 72 days after the first day of the month
+- Monthly GDP is in the plan but is not downloaded (to be confirmed)
 
 ## FTSE 350 constituents
 
@@ -130,5 +129,33 @@ each, so it does not show how stable the access is over time.
 
 The as-of test used publications on 7 and 14 Jan and labels on 6, 7, 13, 14 and 20 Jan. Both methods returned
 empty, 3.1, 3.1, 3.4, 3.4, so a value published on the prediction date is used that day.
+
+## Row counts by layer
+
+Backfill and one daily run on 6 Dec 2026. The `ftse-daily` job appends these counts to `ops_row_counts` on every
+run. The local mode produced the same silver, quarantine and gold price counts.
+
+| Layer | Table | Rows |
+|---|---|---|
+| Bronze | bronze_prices (every downloaded row, including repeats) | 1,418,779 |
+| Bronze | bronze_macro | 36,511 |
+| Bronze | bronze_universe | 260 |
+| Silver | silver_prices_merged (one row per ticker and date) | 1,280,666 |
+| Silver | silver_prices | 1,275,822 |
+| Silver | quarantine_prices (repaired or dropped) | 4,865 |
+| Silver | silver_macro | 36,441 |
+| Gold | gold_prices_daily (260 stocks, 2004 to 4 Dec 2026) | 1,230,362 |
+| Gold | gold_market_daily (3 UK indices, 5 US and global markets) | 45,460 |
+| Gold | gold_macro | 36,441 |
+
+| Quarantine reason | Rows | Tickers |
+|---|---|---|
+| Placeholder rows before the first trade (dropped) | 2,965 | 165 |
+| Rows before a listing break (dropped, BGEO and FRAS) | 1,879 | 2 |
+| 100 times unit switch (repaired, ROSE and MEGP) | 21 | 2 |
+
+Macro lags: US yields from FRED are dated one weekday after the observation, as decided. FRED itself tends to
+show them after the London close of that day, so a live run may be one day behind the backtest. SONIA and gilt
+yields are also dated one weekday later.
 
 The feature descriptions go in `_docs/data-dictionary.md` (M3).

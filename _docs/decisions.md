@@ -127,3 +127,33 @@ Consequence: the M2 gold price table holds prices, so it is exported for private
 snapshot is built from the M3 features.
 Alternatives: publish prices (not acceptable), publish nothing (reviewers could not run the quick mode), use a
 licensed data source (costs money).
+
+## 2026-12-06 Universe detail: which companies count as investment funds
+Decision: funds are removed by sector label, with a short override list in `data/universe.py`. Man Group is kept
+although Wikipedia labels it an investment trust. Eight listed funds under general financial labels are removed
+(3IN, GCP, INPP, PPET, SEQI, SOI, VEIL, VOF). The universe is 260 companies, not the 267 estimated at gate 1.
+Sector labels are mapped to ICB supersectors.
+Why: the labels are inconsistent, and the gate 1 decision is about funds rather than labels.
+Alternatives: filtering on labels only (keeps eight funds and drops Man Group).
+
+## 2026-12-06 Silver price rules
+Decision: drop rows with no positive price. For stocks, drop leading placeholder rows (no volume and no price
+range) and rows before a listing break (a rise of 20 times or more that is not a unit switch, or a 100 times move
+across a gap of more than 60 days). Repair 100 times unit switches, using the latest stretch of at least 20 rows
+as the correct unit. Every repaired or dropped row goes to `quarantine_prices`.
+Why: real cases showed all three patterns. Zero volume alone also removed real WPP and IWG prices.
+Known limit: a few daily moves above 50% remain. Most look like market events, but they have not all been
+checked. A pipeline expectation counts them without dropping them.
+Alternatives: the yfinance repair option (changes values without a log).
+
+## 2026-12-06 Incremental load
+Decision: each daily run fetches the last 10 trading days, or more after a gap. A ticker with a dividend or split
+in that window has its full history fetched again. Silver keeps the most recently downloaded row per key.
+Why: Yahoo restates past prices after a dividend or split, so merging only 10 days would leave a false jump in
+adjusted prices.
+Alternatives: computing adjustments ourselves, or a full reload every day.
+
+## 2026-12-06 Monthly GDP not downloaded (to be confirmed)
+Decision: M2 does not download monthly GDP, although the plan lists it.
+Why: GDP is revised often, the plan already prefers rates and inflation, and no feature depends on it yet.
+Status: this is a change of scope, so it needs the user's confirmation.
