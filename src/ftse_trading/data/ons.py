@@ -1,4 +1,4 @@
-"""ONS time series (CPIH annual rate) and the dates each release was published."""
+"""ONS time series and their past snapshots."""
 
 import pandas as pd
 
@@ -21,18 +21,18 @@ def parse_months(payload: dict) -> pd.DataFrame:
 
 
 def parse_versions(payload: dict) -> pd.DataFrame:
-    """One row per past release of the series, with the time it was published."""
+    """One row per past snapshot of the series. `replaced_at` is when a newer one replaced it."""
     rows = payload.get("versions", [])
     return pd.DataFrame(
         {
             "version": [r["label"] for r in rows],
-            "published_at": pd.to_datetime([r["updateDate"] for r in rows], utc=True),
+            "replaced_at": pd.to_datetime([r["updateDate"] for r in rows], utc=True),
             "uri": [r["uri"] for r in rows],
         }
     )
 
 
 def download_series(uri: str = CPIH_ANNUAL) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Return (monthly values, release history). A past release is at BASE + uri + '/data'."""
+    """Return (monthly values, past snapshots). A snapshot is at BASE + uri + '/data'."""
     payload = fetch(f"{BASE}{uri}/data", headers=HEADERS).json()
     return parse_months(payload), parse_versions(payload)

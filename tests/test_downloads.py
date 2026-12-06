@@ -78,7 +78,7 @@ def test_parse_ons_months_and_versions():
     assert ons.parse_months(payload).to_dict("records") == [
         {"month": dt.date(2026, 10, 1), "value": 3.7}
     ]
-    assert ons.parse_versions(payload)["published_at"][0] == pd.Timestamp("2026-11-18 07:00Z")
+    assert ons.parse_versions(payload)["replaced_at"][0] == pd.Timestamp("2026-11-18 07:00Z")
 
 
 def test_one_failing_source_does_not_stop_the_others(tmp_path):

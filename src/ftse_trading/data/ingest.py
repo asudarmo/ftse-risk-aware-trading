@@ -1,0 +1,82 @@
+"""Write one dated CSV per dataset into the landing folder (a local folder or a Databricks Volume).
+
+Layout: <landing>/universe, <landing>/prices and <landing>/macro. Every row carries `downloaded_at`,
+so the silver layer can keep the newest copy of a (ticker, date) or (series, date).
+"""
+
+import datetime as dt
+from pathlib import Path
+
+import pandas as pd
+
+from ftse_trading.data import macro, prices, universe
+
+HISTORY_START = dt.date(2004, 1, 1)
+DAILY_DAYS = 10
+MAX_MISSING_SHARE = 0.02
+
+
+def choose_mode(landing: Path) -> str:
+    """Backfill until a backfill file exists, then daily."""
+    return "daily" if list((landing / "prices").glob("prices_backfill_*.csv")) else "backfill"
+
+
+def latest_universe(landing: Path) -> pd.DataFrame | None:
+    files = sorted((landing / "universe").glob("universe_*.csv"))
+    return pd.read_csv(files[-1]) if files else None
+
+
+def write(frame: pd.DataFrame, folder: Path, name: str, now: dt.datetime) -> int:
+    if frame.empty:
+        raise ValueError(f"{name}: no rows downloaded")
+    folder.mkdir(parents=True, exist_ok=True)
+    stamped = frame.assign(downloaded_at=now.strftime("%Y-%m-%dT%H:%M:%SZ"))
+    stamped.to_csv(folder / f"{name}_{now:%Y%m%dT%H%M%SZ}.csv", index=False)
+    print(f"{name}: {len(frame)} rows")
+    return len(frame)
+
+
+def fetch_prices(
+    tickers: list[str], daily: bool, now: dt.datetime, download=prices.download_many
+) -> pd.DataFrame:
+    """Backfill: full history. Daily: the last 10 trading days, plus the full history of any ticker
+    with a dividend or split in that window, because Yahoo restates its past prices."""
+    if not daily:
+        return prices.drop_incomplete(download(tickers, HISTORY_START), now)
+    recent = download(tickers, now.date() - dt.timedelta(days=30))
+    window = prices.last_trading_days(prices.drop_incomplete(recent, now), DAILY_DAYS)
+    restated = prices.corporate_action_tickers(window)
+    if not restated:
+        return window
+    print(f"Full history again for {len(restated)} tickers with a dividend or split")
+    full = prices.drop_incomplete(download(restated, HISTORY_START), now)
+    # A ticker whose full download failed keeps its recent window.
+    kept = window[~window["ticker"].isin(full["ticker"].unique())]
+    return pd.concat([kept, full], ignore_index=True)
+
+
+def run(landing: Path, mode: str = "auto", now: dt.datetime | None = None) -> dict[str, int]:
+    now = now or dt.datetime.now(dt.UTC)
+    mode = choose_mode(landing) if mode == "auto" else mode
+    daily = mode == "daily"
+    print(f"Mode: {mode}")
+    counts = {}
+
+    members = latest_universe(landing)
+    if members is None:
+        members = universe.download_universe(now.date())
+        counts["universe"] = write(members, landing / "universe", "universe", now)
+
+    stocks = sorted(members["ticker"])
+    tickers = stocks + prices.INDEX_TICKERS + prices.US_TICKERS
+    frame = fetch_prices(tickers, daily, now)
+    missing = sorted(set(tickers) - set(frame["ticker"]))
+    print(f"Tickers with no data: {missing}")
+    benchmarks_missing = set(missing) & set(prices.INDEX_TICKERS + prices.US_TICKERS)
+    if benchmarks_missing or len(missing) > MAX_MISSING_SHARE * len(tickers):
+        raise RuntimeError(f"Too much price data missing: {missing}")
+    counts["prices"] = write(frame, landing / "prices", f"prices_{mode}", now)
+
+    series = macro.download_macro(daily=daily, days=DAILY_DAYS)
+    counts["macro"] = write(series, landing / "macro", f"macro_{mode}", now)
+    return counts

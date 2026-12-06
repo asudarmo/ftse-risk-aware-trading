@@ -1,11 +1,54 @@
-"""Daily prices from yfinance, and the check for 100x unit jumps."""
+"""Daily prices from yfinance."""
+
+import datetime as dt
+from zoneinfo import ZoneInfo
 
 import pandas as pd
 import yfinance as yf
 
+from ftse_trading.data.cleaning import find_unit_jumps
 from ftse_trading.data.common import retry
 
+__all__ = [
+    "INDEX_TICKERS",
+    "SAMPLE_TICKERS",
+    "US_TICKERS",
+    "corporate_action_tickers",
+    "download_many",
+    "download_prices",
+    "drop_incomplete",
+    "find_unit_jumps",
+    "last_trading_days",
+]
+
 SAMPLE_TICKERS = ["LLOY.L", "AV.L", "^FTAS", "^FTSE", "^FTMC"]
+INDEX_TICKERS = ["^FTAS", "^FTSE", "^FTMC"]
+# S&P 500, VIX, Brent, gold and sterling. Treated as known one trading day later.
+US_TICKERS = ["^GSPC", "^VIX", "BZ=F", "GC=F", "GBPUSD=X"]
+
+COLUMNS = [
+    "ticker",
+    "date",
+    "open",
+    "high",
+    "low",
+    "close",
+    "adj_close",
+    "volume",
+    "dividends",
+    "stock_splits",
+]
+
+
+def _tidy(history: pd.DataFrame, ticker: str) -> pd.DataFrame:
+    """One ticker's yfinance table as lower-case columns, without empty calendar rows."""
+    frame = history.reset_index()
+    frame.columns = [str(c).lower().replace(" ", "_") for c in frame.columns]
+    frame["date"] = pd.to_datetime(frame["date"]).dt.date
+    frame.insert(0, "ticker", ticker)
+    frame = frame.reindex(columns=COLUMNS)
+    frame[["dividends", "stock_splits"]] = frame[["dividends", "stock_splits"]].fillna(0.0)
+    return frame.dropna(subset=["close"]).reset_index(drop=True)
 
 
 def download_prices(ticker: str, period: str = "max") -> tuple[pd.DataFrame, str]:
@@ -19,20 +62,54 @@ def download_prices(ticker: str, period: str = "max") -> tuple[pd.DataFrame, str
         return history, source.get_history_metadata().get("currency", "")
 
     history, currency = retry(once)
-    frame = history.reset_index()
-    frame.columns = [c.lower().replace(" ", "_") for c in frame.columns]
-    frame["date"] = frame["date"].dt.date
-    frame.insert(0, "ticker", ticker)
-    return frame, currency
+    return _tidy(history, ticker), currency
 
 
-def find_unit_jumps(close: pd.Series, factor: float = 100.0, tolerance: float = 0.5) -> pd.Series:
-    """Return day-on-day price ratios that look like a pence and pounds mix-up.
+def download_many(tickers: list[str], start: dt.date, rounds: int = 3) -> pd.DataFrame:
+    """Download many tickers from `start`, asking again for any that came back empty."""
+    frames: list[pd.DataFrame] = []
+    missing = list(tickers)
+    for _ in range(rounds):
+        if not missing:
+            break
+        data = retry(
+            lambda: yf.download(
+                missing,
+                start=start.isoformat(),
+                auto_adjust=False,
+                actions=True,
+                group_by="ticker",
+                progress=False,
+                multi_level_index=True,
+            )
+        )
+        got = []
+        for ticker in missing:
+            if ticker not in data.columns.get_level_values(0):
+                continue
+            frame = _tidy(data[ticker], ticker)
+            if not frame.empty:
+                frames.append(frame)
+                got.append(ticker)
+        missing = [t for t in missing if t not in got]
+    if not frames:
+        return pd.DataFrame(columns=COLUMNS)
+    return pd.concat(frames, ignore_index=True)
 
-    A ratio counts if it is within `tolerance` (as a share) of `factor` or of 1 / `factor`,
-    so ordinary large moves are ignored.
-    """
-    ratio = close.dropna() / close.dropna().shift()
-    up = (ratio / factor - 1).abs() <= tolerance
-    down = (ratio * factor - 1).abs() <= tolerance
-    return ratio[up | down]
+
+def drop_incomplete(frame: pd.DataFrame, now: dt.datetime) -> pd.DataFrame:
+    """Remove today's rows if London has not finished trading (before 17:00)."""
+    london = now.astimezone(ZoneInfo("Europe/London"))
+    last_complete = london.date() if london.hour >= 17 else london.date() - dt.timedelta(days=1)
+    return frame[frame["date"] <= last_complete].reset_index(drop=True)
+
+
+def last_trading_days(frame: pd.DataFrame, days: int = 10) -> pd.DataFrame:
+    """The latest `days` rows of each ticker."""
+    return frame.sort_values(["ticker", "date"]).groupby("ticker").tail(days).reset_index(drop=True)
+
+
+def corporate_action_tickers(window: pd.DataFrame) -> list[str]:
+    """Tickers with a dividend or split in the window. Their past prices have been restated."""
+    action = (window["dividends"] != 0) | (window["stock_splits"] != 0)
+    return sorted(window.loc[action, "ticker"].unique())

@@ -80,10 +80,10 @@ because the database series found in M1 start at 5 years and the 2-year yield is
 - **Earliest date:** Jan 1989 · **Rows:** 454 months to Oct 2026 · **Unit:** per cent, change over 12 months
 - **Frequency:** monthly
 - **Publication lag:** around the middle of the following month. October 2026 was released on 18 Nov 2026
-- **Publication date:** the JSON lists 133 past releases in `versions`, each with a timestamp. The first
-  release that contains a month gives its publication date. The first entry is dated Dec 2015, and the entries
-  from Jan 2016 look like normal release times. The monthly `updateDate` field is the latest revision, so it
-  must not be used as the publication date
+- **Publication date:** the JSON lists past snapshots in `versions`. Each snapshot's own `releaseDate`, read as
+  a London date, is the day its contents were published, and the first snapshot that contains a month gives that
+  month's publication date. The timestamp in the `versions` list is when the snapshot was replaced, one release
+  later (corrected in M2). The monthly `updateDate` field is the latest revision, so it must not be used
 - **Open for M2:** months published before 2016 need a conservative fixed lag, for example the end of the
   following month. CPIH was first published in 2013, so values for earlier months were calculated afterwards.
   CPI (D7G7) would avoid this for 2005–2012
