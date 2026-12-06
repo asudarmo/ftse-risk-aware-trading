@@ -140,6 +140,7 @@ for the backfill.
 | Layer | Table | Rows |
 |---|---|---|
 | Bronze | bronze_prices (every downloaded row, including repeats) | 1,409,703 |
+| Bronze | bronze_macro | 36,511 |
 | Bronze | bronze_universe | 257 |
 | Silver | silver_prices_merged (one row per ticker and date) | 1,271,620 |
 | Silver | silver_prices | 1,261,993 |
@@ -168,6 +169,17 @@ for the backfill.
 - **Currency.** Yahoo quotes CPG.L and IHG.L in US dollars and BCG.L and MTLN.L in euros. They are not converted,
   so their returns include currency moves against the sterling benchmark (open)
 - **Large moves.** 28 daily moves above 50% remain. They have not all been checked
+- **Smaller bad ticks.** Some lows and highs within the 5 times limit look wrong (for example TSCO.L on 14 Mar
+  2025, low 75 against a close of 339). Any stop-loss test must not rely on them unchecked
+
+## Rules for M3 features, from QA
+
+- Use returns and ratios, never the level of `adj_close`. It is anchored on the latest close, so each new
+  dividend rescales all earlier values. `close` is also restated after later splits
+- Divide price-unit indicators (MACD, ATR and similar) by price
+- Do not mix open, high or low (not dividend-adjusted) with `adj_close`
+- Dropped stale prices leave gaps (149 rows follow a gap of more than 10 days, and SMWH.L has one of 732 days).
+  The return across a gap covers the whole gap, so features and targets must check dates, not only count rows
 
 Macro lags: US yields from FRED are dated one weekday after the observation, as decided. FRED itself tends to
 show them after the London close of that day, so a live run may be one day behind the backtest. SONIA and gilt

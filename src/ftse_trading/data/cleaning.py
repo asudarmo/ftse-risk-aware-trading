@@ -92,7 +92,8 @@ def check_prices(frame: pd.DataFrame, is_stock: bool = True) -> pd.DataFrame:
         gap = pd.to_datetime(out.loc[kept, "date"]).diff().dt.days
         # The new level must last, so that one bad tick does not remove all earlier history.
         after = close[::-1].rolling(MIN_REFERENCE_ROWS, min_periods=1).median()[::-1]
-        persists = after / close.shift() >= LISTING_BREAK_RATIO / 2
+        before = close.rolling(MIN_REFERENCE_ROWS, min_periods=1).median().shift()
+        persists = after / before >= LISTING_BREAK_RATIO / 2
         jump = (ratio >= LISTING_BREAK_RATIO) & ~is_unit_switch(ratio) & persists
         breaks = jump | (is_unit_switch(ratio) & (gap > LISTING_GAP_DAYS))
         if breaks.any():

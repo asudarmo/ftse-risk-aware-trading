@@ -226,8 +226,9 @@ def test_long_stale_run_is_dropped_and_short_one_kept():
     assert (out["status"].iloc[8:] == "ok").all()
 
 
-def test_single_bad_tick_does_not_remove_history():
-    out = cleaning.check_prices(series([10.0] * 30 + [300.0] + [10.0] * 30))
+@pytest.mark.parametrize("tick", [300.0, 0.33])
+def test_single_bad_tick_does_not_remove_history(tick):
+    out = cleaning.check_prices(series([10.0] * 30 + [tick] + [10.0] * 30))
     assert (out["status"] != "dropped").all()
 
 
