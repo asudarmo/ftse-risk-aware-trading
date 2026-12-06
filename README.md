@@ -8,4 +8,16 @@ Databricks Free Edition, and locally from a data snapshot.
 
 This is a research project. It is not investment advice and places no real orders.
 
+## Known limitations
+
+The stock universe is today's FTSE 350 without investment funds, applied to past years. This survivorship bias
+has two effects.
+
+- It biases the tail-risk model towards fewer and smaller large losses, so actual against expected losses will
+  look better than they should.
+- It flatters comparisons with the FTSE All-Share, which held companies that later failed and did not yet hold
+  companies that were added later.
+
+The test-period results are also reported using only the companies that were members in January 2022.
+
 The full README (problem, data, method, results, how to reproduce) will be written in M8.

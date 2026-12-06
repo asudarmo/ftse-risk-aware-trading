@@ -85,3 +85,45 @@ Decision: keep the planned design. Feature store tables for the as-of join, TA-L
 file-arrival triggers available if wanted.
 Why: all checks passed on serverless compute (`_docs/data-sources.md`).
 Alternatives: the fallbacks in the plan (plain Delta joins, a pure-Python indicator library) are not needed.
+
+## 2026-12-06 Gate 1: stock universe and survivorship bias
+Decision (user): today's FTSE 350 without investment funds, with the list saved with its download date. Real
+estate investment trusts stay. In M6 the test period is run again using only January 2022 members, and the two
+sets of results are reported side by side.
+Why: investment funds are portfolios rather than operating companies, and the remaining rows still pass 1
+million.
+Limitations: survivorship bias (a) biases the tail-risk model towards fewer and smaller large losses, so actual
+against expected will look better than it should, and (b) flatters comparisons with the FTSE All-Share, which
+held companies that later failed and did not yet hold companies that were added later. The January 2022 rerun
+removes later additions but cannot restore delisted companies that have no prices.
+Alternatives: all of today's FTSE 350, point-in-time membership from Wikipedia history (full lists only from
+late 2018).
+
+## 2026-12-06 Gate 3: where sources are downloaded
+Decision (user): all downloads run inside Databricks. One full backfill, then each daily run fetches the last 10
+trading days and silver merges on (ticker, date). One job with the tasks download, pipeline and score (score is
+added in M7). A file-arrival trigger is optional and not used. Local download mode and GitHub Actions are the
+fallbacks.
+Why: every source was reachable from serverless compute, and no Databricks token is needed in GitHub.
+Alternatives: GitHub Actions for all sources or for yfinance only.
+
+## 2026-12-06 Publication lags and inflation series
+Decision (user): US series and US market tickers are lagged by one trading day. CPI (D7G7) replaces CPIH for the
+whole period. Before 2016 the publication date is the end of the following month.
+Why: US values appear after the London close, and CPIH before 2013 was calculated after the event.
+Implementation: Brent, gold and GBPUSD are lagged in the same way, because their daily values also settle at or
+after the London close. SONIA and gilt yields are published on the next business day, and Bank Rate on the same
+day. From 2016, CPI uses the date of the first ONS release that contains the month.
+Alternatives: no lag for FX and commodities (risks look-ahead).
+
+## 2026-12-06 Yahoo terms and what is published
+Finding: the Yahoo Terms of Service (last updated 1 November 2026) prohibit collecting data by automated means
+without permission, and using their data to create a database or service that substitutes for theirs. They also
+bar reuse for commercial purposes. This applies to downloading with yfinance, not only to publishing.
+Decision (user's default): publish only the gold snapshot of features and forward returns, with no raw prices.
+Reproducing silver uses the download mode. The project stays non-commercial research. yfinance is kept because
+it is the course data source.
+Consequence: the M2 gold price table holds prices, so it is exported for private use only. The publishable
+snapshot is built from the M3 features.
+Alternatives: publish prices (not acceptable), publish nothing (reviewers could not run the quick mode), use a
+licensed data source (costs money).
