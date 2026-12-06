@@ -157,3 +157,19 @@ Alternatives: computing adjustments ourselves, or a full reload every day.
 Decision: M2 does not download monthly GDP, although the plan lists it.
 Why: GDP is revised often, the plan already prefers rates and inflation, and no feature depends on it yet.
 Status: this is a change of scope, so it needs the user's confirmation.
+
+## 2026-12-06 Total return is rebuilt, not taken from Yahoo
+Decision: gold `adj_close` and `return_1d` are built from the split-adjusted close plus the dividend.
+`price_return_1d` is kept as well. A dividend over 10% of the previous close with no matching price fall is set
+to zero.
+Why: QA found that Yahoo's adjusted close applies about 1% of most London dividends, which understated returns
+by about 3 percentage points a year. Some dividend values are also implausible.
+Alternatives: Yahoo's adjusted close (wrong), price returns only (ignores income, which matters for banks,
+insurers and utilities).
+
+## 2026-12-06 Further cleaning rules after QA
+Decision: three more funds removed (UKW, SEIT, SYNC), so the universe is 257 companies. Opens, highs and lows
+more than 5 times from the close are repaired. Runs of 5 or more stale placeholder prices are dropped. A listing
+break must persist, so one bad tick cannot remove history. Weekend rows and unfinished US bars are not stored.
+Why: each was found as a real case or a constructed failure during QA. Stale prices would understate risk.
+Alternatives: leaving them to feature code.

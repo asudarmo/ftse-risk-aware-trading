@@ -11,6 +11,7 @@ redistribution terms have not been reviewed yet. They must be checked before the
 
 - **Call:** `yf.Ticker(ticker).history(period="max", auto_adjust=False)` in `data/prices.py`
 - **Fields:** open, high, low, close, adjusted close, volume, dividends, stock splits
+- **Warning:** the adjusted close is wrong for most London dividends (see the known limits of the gold prices)
 - **Update frequency:** daily
 - **Publication lag:** the London close is available the same evening. On 5 Dec the latest row was 4 Dec
 - **Publication date:** the trade date itself
@@ -132,27 +133,41 @@ empty, 3.1, 3.1, 3.4, 3.4, so a value published on the prediction date is used t
 
 ## Row counts by layer
 
-Backfill and one daily run on 6 Dec 2026. The `ftse-daily` job appends these counts to `ops_row_counts` on every
-run. The local mode produced the same silver, quarantine and gold price counts.
+A build from empty (backfill with a full refresh) and one daily run on 6 Dec 2026, after the QA fixes. The
+`ftse-daily` job appends these counts to `ops_row_counts` on every run. The local mode produced the same counts
+for the backfill.
 
 | Layer | Table | Rows |
 |---|---|---|
-| Bronze | bronze_prices (every downloaded row, including repeats) | 1,418,779 |
-| Bronze | bronze_macro | 36,511 |
-| Bronze | bronze_universe | 260 |
-| Silver | silver_prices_merged (one row per ticker and date) | 1,280,666 |
-| Silver | silver_prices | 1,275,822 |
-| Silver | quarantine_prices (repaired or dropped) | 4,865 |
+| Bronze | bronze_prices (every downloaded row, including repeats) | 1,409,703 |
+| Bronze | bronze_universe | 257 |
+| Silver | silver_prices_merged (one row per ticker and date) | 1,271,620 |
+| Silver | silver_prices | 1,261,993 |
+| Silver | quarantine_prices (repaired or dropped) | 9,714 |
 | Silver | silver_macro | 36,441 |
-| Gold | gold_prices_daily (260 stocks, 2004 to 4 Dec 2026) | 1,230,362 |
-| Gold | gold_market_daily (3 UK indices, 5 US and global markets) | 45,460 |
+| Gold | gold_prices_daily (257 stocks, 2004 to 4 Dec 2026) | 1,216,534 |
+| Gold | gold_market_daily (3 UK indices, 5 US and global markets) | 45,459 |
 | Gold | gold_macro | 36,441 |
 
 | Quarantine reason | Rows | Tickers |
 |---|---|---|
-| Placeholder rows before the first trade (dropped) | 2,965 | 165 |
+| Runs of 5 or more stale placeholder prices (dropped) | 4,786 | 34 |
+| Placeholder rows before the first trade (dropped) | 2,962 | 163 |
 | Rows before a listing break (dropped, BGEO and FRAS) | 1,879 | 2 |
-| 100 times unit switch (repaired, ROSE and MEGP) | 21 | 2 |
+| Implausible dividend (set to zero) | 55 | 8 |
+| Low or high far from the close (repaired) | 25 | up to 22 |
+| 100 times unit switch (repaired) | 7 | 2 |
+
+## Known limits of the gold prices
+
+- **Dividends.** Yahoo's adjusted close applies about 1% of most London dividends (median over 8,734 ex-dividend
+  days), so gold rebuilds `adj_close` and `return_1d` from the close and the dividend. Some dividends below the
+  10% threshold may still be wrong, for example Galliford Try's history looks overstated
+- **Benchmark basis.** `^FTAS` is a price index. Gold stock tables hold `return_1d` (with dividends) and
+  `price_return_1d` (without), so the target can compare like with like (gate 2)
+- **Currency.** Yahoo quotes CPG.L and IHG.L in US dollars and BCG.L and MTLN.L in euros. They are not converted,
+  so their returns include currency moves against the sterling benchmark (open)
+- **Large moves.** 28 daily moves above 50% remain. They have not all been checked
 
 Macro lags: US yields from FRED are dated one weekday after the observation, as decided. FRED itself tends to
 show them after the London close of that day, so a live run may be one day behind the backtest. SONIA and gilt

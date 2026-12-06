@@ -23,3 +23,15 @@ Next: the user decides gates 1 and 3 and reviews M1. Then M2 (data pipeline).
 Open questions: gates 1 and 3. For M2, the lag rules for US series and pre-2016 CPIH, CPIH or CPI before 2013,
 licence terms for publishing the snapshot, sector label mapping, 100x unit repair, and whether the lower
 version bounds in `pyproject.toml` need loosening for serverless.
+
+## 2026-12-06 M2 data pipeline
+
+Done: gates 1 and 3 recorded and M1 issues closed. Download scripts (backfill and daily), silver rules with a
+quarantine table, Lakeflow pipeline, the `ftse-daily` job, parquet export and local mode. First QA pass failed
+(dividends missing from adjusted prices, three funds left, bad highs and lows, no proven build from empty). All
+fixed, rebuilt from empty and sent back to QA.
+
+Next: user review of M2, then M3 (features, targets, publishable snapshot, EDA).
+
+Open questions: monthly GDP (drop or add), the four stocks quoted in dollars or euros, benchmark basis at
+gate 2, whether FRED yields should lag two days, and a Hugging Face write token for the M3 snapshot.
