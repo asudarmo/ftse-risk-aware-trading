@@ -96,10 +96,18 @@ def download_many(tickers: list[str], start: dt.date, rounds: int = 3) -> pd.Dat
 
 
 def drop_incomplete(frame: pd.DataFrame, now: dt.datetime) -> pd.DataFrame:
-    """Remove today's rows if London has not finished trading (before 17:00)."""
+    """Remove unfinished and weekend rows.
+
+    London rows for today are kept from 17:00. US and global markets are still trading then, so
+    their rows for today are never kept.
+    """
     london = now.astimezone(ZoneInfo("Europe/London"))
-    last_complete = london.date() if london.hour >= 17 else london.date() - dt.timedelta(days=1)
-    return frame[frame["date"] <= last_complete].reset_index(drop=True)
+    yesterday = london.date() - dt.timedelta(days=1)
+    last_london = london.date() if london.hour >= 17 else yesterday
+    is_us = frame["ticker"].isin(US_TICKERS)
+    complete = (is_us & (frame["date"] <= yesterday)) | (~is_us & (frame["date"] <= last_london))
+    weekday = pd.to_datetime(frame["date"]).dt.day_of_week < 5
+    return frame[complete & weekday].reset_index(drop=True)
 
 
 def last_trading_days(frame: pd.DataFrame, days: int = 10) -> pd.DataFrame:

@@ -13,6 +13,8 @@ import pandas as pd
 from ftse_trading.data import cleaning, gold, ingest
 from ftse_trading.data.prices import INDEX_TICKERS, US_TICKERS
 
+INTERNAL = ["downloaded_at", "raw_close", "raw_dividends", "status", "reason"]
+
 
 def merge_landing(folder: Path, keys: list[str]) -> pd.DataFrame:
     """All files of one dataset, keeping the most recently downloaded row for each key."""
@@ -51,8 +53,8 @@ def build(landing: Path) -> dict[str, pd.DataFrame]:
     return {
         "silver_prices": silver,
         "quarantine_prices": quarantine,
-        "gold_prices_daily": gold_prices,
-        "gold_market_daily": gold_market,
+        "gold_prices_daily": gold_prices.drop(columns=INTERNAL, errors="ignore"),
+        "gold_market_daily": gold_market.drop(columns=INTERNAL, errors="ignore"),
         "gold_macro": merge_landing(landing / "macro", ["series", "date"]),
     }
 

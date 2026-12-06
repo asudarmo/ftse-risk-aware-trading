@@ -65,6 +65,9 @@ def fetch_prices(
     print(f"Full history again for {len(restated)} tickers with a dividend or split")
     full = prices.drop_incomplete(download(restated, HISTORY_START), now)
     # A ticker whose full download failed keeps its recent window.
+    failed = sorted(set(restated) - set(full["ticker"]))
+    if failed:
+        print(f"WARNING: full history not refreshed, rerun while the dividend is recent: {failed}")
     kept = window[~window["ticker"].isin(full["ticker"].unique())]
     return pd.concat([kept, full], ignore_index=True)
 

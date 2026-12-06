@@ -5,7 +5,7 @@ import datetime as dt
 import pandas as pd
 import pytest
 
-from ftse_trading.data import cleaning, ingest, local, macro, prices, universe
+from ftse_trading.data import cleaning, gold, ingest, local, macro, prices, universe
 
 
 def series(closes, volume=None, dates=None):
@@ -186,3 +186,69 @@ def test_mode_and_window_depend_on_the_last_complete_download(tmp_path):
     assert ingest.days_to_fetch(tmp_path, now) > 25
     ingest.write(frame, tmp_path / "macro", "macro_daily", now - dt.timedelta(days=1))
     assert ingest.days_to_fetch(tmp_path, now) == ingest.DAILY_DAYS
+
+
+def test_total_return_includes_the_whole_dividend():
+    # Lloyds, 11 April 2024: 53.12p to 50.66p with a 1.84p dividend.
+    frame = series([53.12, 50.66]).assign(dividends=[0.0, 1.84])
+    out = gold.stock_days(frame)
+    assert out["return_1d"].iloc[1] == pytest.approx((50.66 + 1.84) / 53.12 - 1)
+    assert out["price_return_1d"].iloc[1] == pytest.approx(50.66 / 53.12 - 1)
+    assert out["adj_close"].iloc[1] == 50.66
+    assert out["adj_close"].iloc[1] / out["adj_close"].iloc[0] - 1 == pytest.approx(
+        out["return_1d"].iloc[1]
+    )
+
+
+def test_implausible_dividend_is_removed_and_real_special_is_kept():
+    wrong = series([31.2, 30.2]).assign(dividends=[0.0, 13.8])
+    real = series([800.0, 320.5]).assign(dividends=[0.0, 479.0])
+    assert cleaning.check_prices(wrong)["dividends"].tolist() == [0.0, 0.0]
+    assert cleaning.check_prices(wrong)["reason"].iloc[1] == "implausible_dividend"
+    assert cleaning.check_prices(real)["dividends"].tolist() == [0.0, 479.0]
+
+
+def test_bad_high_and_low_are_repaired():
+    frame = series([573.6, 1400.0, 500.0])
+    frame.loc[0, "low"] = 5.694  # pounds instead of pence
+    frame.loc[1, "low"] = 0.1  # nonsense
+    frame.loc[2, "high"] = 50000.0
+    out = cleaning.check_prices(frame)
+    assert out["low"].tolist() == pytest.approx([569.4, 1400.0, 500.0])
+    assert out["high"].iloc[2] == pytest.approx(500.0)
+    assert (out["status"] == "repaired").all()
+
+
+def test_long_stale_run_is_dropped_and_short_one_kept():
+    volume = [5, 0, 0, 0, 0, 0, 0, 5, 0, 0, 5]
+    out = cleaning.check_prices(series([10.0] * 11, volume=volume))
+    assert out["reason"].tolist().count("stale_price_run") == 6
+    assert (out["status"].iloc[8:] == "ok").all()
+
+
+def test_single_bad_tick_does_not_remove_history():
+    out = cleaning.check_prices(series([10.0] * 30 + [300.0] + [10.0] * 30))
+    assert (out["status"] != "dropped").all()
+
+
+def test_us_markets_are_public_one_weekday_later():
+    frame = series([1.0, 2.0], dates=[dt.date(2026, 12, 4), dt.date(2026, 12, 7)])
+    lagged = gold.market_days(frame, lagged=True)["published_date"].tolist()
+    assert lagged == [dt.date(2026, 12, 7), dt.date(2026, 12, 8)]
+    same = gold.market_days(frame, lagged=False)["published_date"].tolist()
+    assert same == [dt.date(2026, 12, 4), dt.date(2026, 12, 7)]
+
+
+def test_unfinished_us_bar_and_weekend_rows_are_dropped():
+    frame = pd.DataFrame(
+        {
+            "ticker": ["^VIX", "^VIX", "A.L", "GBPUSD=X"],
+            "date": [dt.date(2026, 12, 3), dt.date(2026, 12, 4), dt.date(2026, 12, 4)]
+            + [dt.date(2026, 11, 29)],
+        }
+    )
+    kept = prices.drop_incomplete(frame, dt.datetime(2026, 12, 4, 18, tzinfo=dt.UTC))
+    assert kept.values.tolist() == [
+        ["^VIX", dt.date(2026, 12, 3)],
+        ["A.L", dt.date(2026, 12, 4)],
+    ]

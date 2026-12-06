@@ -22,6 +22,7 @@ cloudpickle.register_pickle_by_value(cleaning)
 cloudpickle.register_pickle_by_value(gold)
 
 LANDING = spark.conf.get("ftse.landing")
+INTERNAL_COLUMNS = ["downloaded_at", "raw_close", "raw_dividends", "status", "reason"]
 
 PRICE_SCHEMA = (
     "ticker string, date date, open double, high double, low double, close double, "
@@ -35,7 +36,9 @@ UNIVERSE_SCHEMA = (
     "company string, ticker string, index_name string, source_label string, sector string, "
     "downloaded_on date, downloaded_at timestamp"
 )
-CHECKED_SCHEMA = PRICE_SCHEMA + ", raw_close double, status string, reason string"
+CHECKED_SCHEMA = (
+    PRICE_SCHEMA + ", raw_close double, raw_dividends double, status string, reason string"
+)
 
 
 def landing_stream(folder: str, schema: str):
@@ -139,13 +142,13 @@ def gold_prices_daily():
         "ticker", "company", "index_name", "sector"
     )
     frame = spark.read.table("silver_prices").join(members.select("ticker"), "ticker", "leftsemi")
-    schema = CHECKED_SCHEMA + ", return_1d double"
+    schema = CHECKED_SCHEMA + ", price_return_1d double, return_1d double"
 
     def returns(group):
         return gold.stock_days(group)
 
     out = frame.groupBy("ticker").applyInPandas(returns, schema=schema)
-    return out.drop("downloaded_at", "raw_close", "status", "reason").join(members, "ticker")
+    return out.drop(*INTERNAL_COLUMNS).join(members, "ticker")
 
 
 @dp.materialized_view(comment="UK indices and US markets, with the date each value became usable")
@@ -160,7 +163,7 @@ def gold_market_daily():
         return gold.market_days(group, lagged=group["ticker"].iloc[0] in lagged)
 
     out = frame.groupBy("ticker").applyInPandas(days, schema=schema)
-    return out.drop("downloaded_at", "raw_close", "status", "reason")
+    return out.drop(*INTERNAL_COLUMNS)
 
 
 @dp.materialized_view(comment="Macro series keyed by observation date, with publication date")

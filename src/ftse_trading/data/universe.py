@@ -16,8 +16,20 @@ FUND_LABELS = {
     "hedge funds",
     "investment trusts",
 }
-# Listed funds that Wikipedia files under a general financial label.
-FUND_TICKERS = {"3IN.L", "GCP.L", "INPP.L", "PPET.L", "SEQI.L", "SOI.L", "VEIL.L", "VOF.L"}
+# Listed funds that Wikipedia files under an operating-company label.
+FUND_TICKERS = {
+    "3IN.L",
+    "GCP.L",
+    "INPP.L",
+    "PPET.L",
+    "SEIT.L",
+    "SEQI.L",
+    "SOI.L",
+    "SYNC.L",
+    "UKW.L",
+    "VEIL.L",
+    "VOF.L",
+}
 # Operating companies that Wikipedia files under a fund label, with their correct sector.
 NOT_FUNDS = {"EMG.L": "Financial Services"}
 

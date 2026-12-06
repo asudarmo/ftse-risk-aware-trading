@@ -9,6 +9,11 @@ Rules, applied to one ticker at a time, in this order:
    more that is not a unit switch, or a 100 times move across a gap of more than 60 days.
 4. A 100 times switch between pence and pounds is repaired, using the latest stretch of at least 20
    rows as the correct unit.
+5. An open, high or low more than 5 times away from the close is rescaled if it is a unit error, and
+   otherwise replaced from the open and close.
+6. Stocks only: runs of 5 or more placeholder rows with an unchanged price are dropped.
+7. Stocks only: a dividend over 10% of the previous close with no matching price fall is set to
+   zero.
 """
 
 import numpy as np
@@ -18,6 +23,9 @@ PRICE_COLUMNS = ["open", "high", "low", "close", "adj_close"]
 LISTING_BREAK_RATIO = 20.0
 LISTING_GAP_DAYS = 60
 MIN_REFERENCE_ROWS = 20
+BAR_RATIO = 5.0
+STALE_RUN = 5
+LARGE_DIVIDEND = 0.10
 
 
 def is_unit_switch(ratio: pd.Series, factor: float = 100.0, tolerance: float = 0.5) -> pd.Series:
@@ -53,13 +61,16 @@ def _unit_scales(close: np.ndarray) -> np.ndarray:
 
 
 def check_prices(frame: pd.DataFrame, is_stock: bool = True) -> pd.DataFrame:
-    """Return every input row with `status` (ok, repaired, dropped), `reason` and `raw_close`.
+    """Return every input row with `status` (ok, repaired, dropped), `reason` and the raw values.
 
-    Repaired rows have their prices rescaled. Dropped rows are unchanged. Input is one ticker with
-    columns date, open, high, low, close, adj_close and volume.
+    Repaired rows have corrected values. Dropped rows are unchanged. Input is one ticker with
+    columns date, open, high, low, close, adj_close, volume and (optionally) dividends.
     """
     out = frame.sort_values("date").reset_index(drop=True).copy()
+    if "dividends" not in out:
+        out["dividends"] = 0.0
     out["raw_close"] = out["close"]
+    out["raw_dividends"] = out["dividends"]
     out["status"] = "ok"
     out["reason"] = ""
 
@@ -79,18 +90,65 @@ def check_prices(frame: pd.DataFrame, is_stock: bool = True) -> pd.DataFrame:
         close = out.loc[kept, "close"]
         ratio = close / close.shift()
         gap = pd.to_datetime(out.loc[kept, "date"]).diff().dt.days
-        breaks = ((ratio >= LISTING_BREAK_RATIO) & ~is_unit_switch(ratio)) | (
-            is_unit_switch(ratio) & (gap > LISTING_GAP_DAYS)
-        )
+        # The new level must last, so that one bad tick does not remove all earlier history.
+        after = close[::-1].rolling(MIN_REFERENCE_ROWS, min_periods=1).median()[::-1]
+        persists = after / close.shift() >= LISTING_BREAK_RATIO / 2
+        jump = (ratio >= LISTING_BREAK_RATIO) & ~is_unit_switch(ratio) & persists
+        breaks = jump | (is_unit_switch(ratio) & (gap > LISTING_GAP_DAYS))
         if breaks.any():
             drop(out.index.to_series() < breaks[breaks].index[-1], "before_listing_break")
+
+    def repair(mask: pd.Series, reason: str) -> None:
+        mask = mask & (out["status"] != "dropped")
+        again = mask & (out["status"] == "repaired")
+        out.loc[again, "reason"] = out.loc[again, "reason"] + "+" + reason
+        out.loc[mask & ~again, "reason"] = reason
+        out.loc[mask, "status"] = "repaired"
 
     kept = out.index[out["status"] == "ok"]
     if len(kept) > 1:
         scales = _unit_scales(out.loc[kept, "close"].to_numpy(dtype=float))
-        repaired = kept[scales != 1]
         for column in PRICE_COLUMNS:
             out.loc[kept, column] = out.loc[kept, column].to_numpy(dtype=float) * scales
-        out.loc[repaired, "status"] = "repaired"
-        out.loc[repaired, "reason"] = "unit_100x"
+        repair(out.index.to_series().isin(kept[scales != 1]), "unit_100x")
+
+    _repair_bars(out, repair)
+
+    if is_stock:
+        kept = out.index[out["status"] != "dropped"]
+        rows = out.loc[kept]
+        stale = (
+            (rows["volume"] == 0)
+            & (rows["high"] == rows["low"])
+            & (rows["close"] == rows["close"].shift())
+        )
+        run_length = stale.groupby((~stale).cumsum()).transform("sum")
+        drop(out.index.to_series().isin(kept[stale & (run_length >= STALE_RUN)]), "stale_price_run")
+
+        kept = out.index[out["status"] != "dropped"]
+        previous = out.loc[kept, "close"].shift()
+        dividend = out.loc[kept, "dividends"].fillna(0.0)
+        no_fall = (out.loc[kept, "close"] + dividend) / previous - 1 > LARGE_DIVIDEND
+        bad = kept[(dividend / previous > LARGE_DIVIDEND) & no_fall]
+        out.loc[bad, "dividends"] = 0.0
+        repair(out.index.to_series().isin(bad), "implausible_dividend")
     return out
+
+
+def _repair_bars(out: pd.DataFrame, repair) -> None:
+    """Fix an open, high or low that is far from the close on the same day."""
+    live = out["status"] != "dropped"
+    for column in ["open", "high", "low"]:
+        ratio = out[column] / out["close"]
+        wrong = live & ((ratio > BAR_RATIO) | (ratio < 1 / BAR_RATIO))
+        if not wrong.any():
+            continue
+        unit = wrong & is_unit_switch(ratio)
+        out.loc[unit, column] = out.loc[unit, column] / np.where(ratio[unit] > 1, 100.0, 0.01)
+        other = wrong & ~unit
+        if column == "open":
+            out.loc[other, column] = out.loc[other, "close"]
+        else:
+            pick = "max" if column == "high" else "min"
+            out.loc[other, column] = out.loc[other, ["open", "close"]].agg(pick, axis=1)
+        repair(wrong, f"bad_{column}")
