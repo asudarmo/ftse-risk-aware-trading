@@ -31,6 +31,7 @@ def prices(seed: int = 1, ticker: str = "A.L") -> pd.DataFrame:
             "close": close,
             "adj_close": close * np.linspace(0.8, 1.0, len(DATES)),
             "volume": rng.integers(1_000, 10_000, len(DATES)).astype(float),
+            "dividends": np.where(np.arange(len(DATES)) % 120 == 60, close * 0.02, 0.0),
             "sector": "Banks",
         }
     )
@@ -47,6 +48,23 @@ def test_stock_features_do_not_change_when_later_data_is_removed():
     part = stock.stock_features(early, ftas().iloc[:CUT])
     pd.testing.assert_frame_equal(full.iloc[:CUT], part, check_exact=False, rtol=1e-6, atol=1e-8)
     assert full[stock.NUMERIC].iloc[-1].notna().all()
+
+
+def test_stock_features_ignore_the_adjustment_anchor_when_prices_tie():
+    ticks = prices()
+    for column in ["open", "high", "low", "close"]:
+        ticks[column] = ticks[column].round()  # whole pence, so many highs and lows tie
+    early = ticks.iloc[:CUT].copy()
+    early["adj_close"] *= 0.9731
+    full = stock.stock_features(ticks, ftas())
+    part = stock.stock_features(early, ftas().iloc[:CUT])
+    pd.testing.assert_frame_equal(full.iloc[:CUT], part, check_exact=False, rtol=1e-9)
+
+    split = ticks.copy()
+    for column in ["open", "high", "low", "close", "dividends"]:
+        split[column] /= 3  # a later share split restates the whole history
+    restated = stock.stock_features(split, ftas())
+    pd.testing.assert_frame_equal(full, restated, check_exact=False, rtol=1e-6, atol=1e-8)
 
 
 def test_windows_restart_after_a_gap():
@@ -117,6 +135,13 @@ def test_targets_use_trading_dates_and_stay_empty_while_pending():
     assert out["fwd_total_return_20d"][i] != out["fwd_price_return_20d"][i]
     assert out["target_beat_ftas_20d"].tail(20).isna().all()
     assert out["target_beat_ftas_20d"].iloc[-21:-20].notna().all()
+
+
+def test_no_label_for_a_price_on_a_day_without_an_index_level():
+    index = ftas().drop(index=100)
+    out = targets.targets(prices(), index)
+    assert np.isnan(out["target_beat_ftas_20d"].iloc[100])
+    assert not np.isnan(out["target_beat_ftas_20d"].iloc[101])
 
 
 def test_targets_are_empty_when_the_stock_is_missing_at_the_end_date():

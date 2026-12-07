@@ -201,20 +201,20 @@ def test_total_return_includes_the_whole_dividend():
 
 
 def test_implausible_dividend_is_removed_and_real_special_is_kept():
-    wrong = series([31.2, 30.2]).assign(dividends=[0.0, 13.8])
-    real = series([800.0, 320.5]).assign(dividends=[0.0, 479.0])
+    wrong = series([30.0, 29.0]).assign(dividends=[0.0, 12.0])
+    real = series([900.0, 400.0]).assign(dividends=[0.0, 500.0])
     assert cleaning.check_prices(wrong)["dividends"].tolist() == [0.0, 0.0]
     assert cleaning.check_prices(wrong)["reason"].iloc[1] == "implausible_dividend"
-    assert cleaning.check_prices(real)["dividends"].tolist() == [0.0, 479.0]
+    assert cleaning.check_prices(real)["dividends"].tolist() == [0.0, 500.0]
 
 
 def test_bad_high_and_low_are_repaired():
-    frame = series([573.6, 1400.0, 500.0])
-    frame.loc[0, "low"] = 5.694  # pounds instead of pence
+    frame = series([600.0, 1400.0, 500.0])
+    frame.loc[0, "low"] = 5.9  # pounds instead of pence
     frame.loc[1, "low"] = 0.1  # nonsense
     frame.loc[2, "high"] = 50000.0
     out = cleaning.check_prices(frame)
-    assert out["low"].tolist() == pytest.approx([569.4, 1400.0, 500.0])
+    assert out["low"].tolist() == pytest.approx([590.0, 1400.0, 500.0])
     assert out["high"].iloc[2] == pytest.approx(500.0)
     assert (out["status"] == "repaired").all()
 
@@ -270,3 +270,8 @@ def test_unsupported_or_changing_currency_is_dropped():
     lookup = {"A.L": ("USD", False), "B.L": ("CHF", False), "C.L": ("EUR", True)}
     out = universe.add_currency(members, lookup.get)
     assert out.values.tolist() == [["A.L", "USD"]]
+
+
+def test_changed_quote_currency_is_reported():
+    members = pd.DataFrame({"ticker": ["A.L", "B.L"], "currency": ["GBp", "USD"]})
+    assert universe.changed_currencies(members, {"A.L": "USD", "B.L": "USD"}.get) == {"A.L": "USD"}

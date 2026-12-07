@@ -8,6 +8,7 @@ import yfinance as yf
 
 from ftse_trading.data.cleaning import find_unit_jumps
 from ftse_trading.data.common import USER_AGENT, fetch, retry
+from ftse_trading.data.prices import download_prices
 
 PAGES = {"FTSE_100_Index": ("FTSE 100", 100), "FTSE_250_Index": ("FTSE 250", 250)}
 
@@ -190,6 +191,24 @@ def add_currency(members: pd.DataFrame, lookup=quote_currency) -> pd.DataFrame:
     out = members[~members["ticker"].isin(bad)].copy()
     out["currency"] = out["ticker"].map(lambda t: found[t][0])
     return out.reset_index(drop=True)
+
+
+def current_currency(ticker: str) -> str:
+    return download_prices(ticker, period="5d")[1]
+
+
+def changed_currencies(members: pd.DataFrame, lookup=current_currency) -> dict[str, str]:
+    """Stocks whose quote currency is no longer the one saved with the universe."""
+    changed = {}
+    for ticker, saved in zip(members["ticker"], members["currency"], strict=True):
+        try:
+            now = lookup(ticker)
+        except Exception as error:  # one failed lookup must not stop the daily run
+            print(f"WARNING: currency not checked for {ticker}: {error}")
+            continue
+        if now and now != saved:
+            changed[ticker] = now
+    return changed
 
 
 def download_universe(as_of: dt.date) -> pd.DataFrame:

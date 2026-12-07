@@ -183,6 +183,9 @@ The quarantine breakdown below is from the 6 Dec build, which had the same total
   `price_return_1d` (without), so the target can compare like with like (gate 2)
 - **Currency.** The four stocks quoted in dollars or euros are converted to pence with the previous day's rate.
   The rate is not the rate at the London close, so their daily returns carry some timing noise
+- **Stale runs are judged with hindsight.** A run of placeholder prices is dropped once it reaches 5 days, so a
+  live run keeps its first days for a while. This can shift sector averages and ranks slightly on those days
+- **Empty columns.** No stock is in the automobiles sector, so its dummy and interaction columns are always zero
 - **Large moves.** 28 daily moves above 50% remain. They have not all been checked
 - **Smaller bad ticks.** Some lows and highs within the 5 times limit look wrong (for example a TSCO.L low in
   March 2025 far below its close). Any stop-loss test must not rely on them unchecked

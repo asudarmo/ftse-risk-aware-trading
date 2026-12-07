@@ -45,6 +45,9 @@ def targets(prices: pd.DataFrame, ftas: pd.DataFrame, horizon: int = HORIZON) ->
         values = stock[column].to_numpy(dtype=float)
         return pd.Series(np.where(usable, values[last] / values - 1, np.nan))
 
+    # No label for a price on a day the index did not trade: there is no matching start level.
+    usable = usable & (calendar.to_numpy()[np.clip(position, 0, None)] == dates.to_numpy())
+
     out = stock[["ticker", "date"]].copy()
     out["fwd_price_return_20d"] = forward("close")
     out["fwd_total_return_20d"] = forward("adj_close")

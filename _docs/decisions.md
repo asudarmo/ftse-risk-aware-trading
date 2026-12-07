@@ -228,3 +228,13 @@ Why: every stock is then measured over the same window as the benchmark, and a l
 features.
 Alternatives: count each stock's own rows (windows would differ between stocks). The horizon, threshold and
 periods are still open at gate 2.
+
+## 2026-12-07 Fixes from the M3 QA review
+Decision: features reinvest dividends forwards from each stock's first row, and prices are rounded, so later
+dividends and splits cannot change earlier values. There is no label on a day without a FTSE All-Share level.
+The daily download checks quote currencies on Mondays and stops if one has changed. The feature tables are
+merged in full and rows that left gold are deleted.
+Why: QA showed that anchoring on the latest close changed up to 75 feature columns through rounding.
+Alternatives: check currencies on every run (257 extra requests a day). Merge only recent rows (older repairs
+would not reach the tables).
+

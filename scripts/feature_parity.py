@@ -1,4 +1,8 @@
-"""Check that the feature store's as-of join and the local merge_asof give the same training set."""
+"""Check that the feature store and the local code give the same training set.
+
+Compares the as-of join with merge_asof, and recomputes the features of a few stocks and the macro
+table with pandas, as the local run does.
+"""
 
 import argparse
 import sys
@@ -15,7 +19,7 @@ from databricks.feature_engineering import FeatureEngineeringClient, FeatureLook
 from pyspark.sql import SparkSession  # noqa: E402
 from pyspark.sql import functions as F  # noqa: E402
 
-from ftse_trading.features import build, sets  # noqa: E402
+from ftse_trading.features import build, macro, sets, stock  # noqa: E402
 
 spark = SparkSession.builder.getOrCreate()
 schema = args.schema
@@ -79,3 +83,42 @@ print(f"rows {len(left)}, features {len(sets.FEATURES)}, release-day rows {same_
 print(f"columns that differ: {different}")
 if different:
     raise RuntimeError(f"Feature store and merge_asof differ in {len(different)} columns")
+
+
+def differing(computed: pd.DataFrame, stored: pd.DataFrame, keys: list[str], columns: list[str]):
+    pair = computed.merge(stored, on=keys, how="outer", suffixes=("_a", "_b"), indicator=True)
+    assert (pair["_merge"] == "both").all(), "keys differ between local code and the feature table"
+    return [
+        c
+        for c in columns
+        if not np.allclose(
+            pair[f"{c}_a"].to_numpy(dtype=float),
+            pair[f"{c}_b"].to_numpy(dtype=float),
+            rtol=1e-6,
+            equal_nan=True,
+        )
+    ]
+
+
+tickers = [
+    r.ticker for r in keys.select("ticker").distinct().orderBy(F.rand(seed=9)).limit(10).collect()
+]
+chosen = F.col("ticker").isin(tickers)
+gold_prices = spark.table(f"{schema}.gold_prices_daily").where(chosen).toPandas()
+market = spark.table(f"{schema}.gold_market_daily").toPandas()
+ftas = market.loc[market["ticker"] == "^FTAS", ["date", "close"]]
+computed = pd.concat([stock.stock_features(g, ftas) for _, g in gold_prices.groupby("ticker")])
+columns = stock.NUMERIC + stock.CANDLE_COLUMNS
+# The local run stores numeric features as float32.
+computed = computed.astype(dict.fromkeys(stock.NUMERIC, "float32"))
+stored = stock_table.where(chosen).select("ticker", "date", *columns).toPandas()
+stored = stored.astype(dict.fromkeys(stock.NUMERIC, "float32"))
+stock_diff = differing(computed, stored, ["ticker", "date"], columns)
+
+wide = macro.macro_features(spark.table(f"{schema}.gold_macro").toPandas(), market)
+stored = spark.table(f"{schema}.features_macro_daily").toPandas()
+macro_diff = differing(wide, stored, ["market", "published_date"], macro.NUMERIC + [macro.REGIME])
+print(f"stocks recomputed {len(tickers)}, stock columns that differ: {stock_diff}")
+print(f"macro columns that differ: {macro_diff}")
+if stock_diff or macro_diff:
+    raise RuntimeError("Local features and the feature tables differ")

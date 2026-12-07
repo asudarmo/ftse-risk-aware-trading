@@ -1,17 +1,15 @@
 """Job task: Unity Catalog feature tables and the separate targets table from the gold tables.
 
-Features are computed by the package functions. The first run writes the whole history. Later runs
-merge a trailing window, which is enough because the features do not change when later data arrives.
+Features are computed by the package functions over the whole history. Later runs merge every row
+and delete rows that are no longer in gold, so repairs and dropped prices reach the feature tables.
 """
 
 import argparse
-import datetime as dt
 import sys
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--src", required=True)
 parser.add_argument("--schema", required=True, help="catalog.schema")
-parser.add_argument("--full", action="store_true", help="Merge the whole history")
 args = parser.parse_args()
 sys.path.insert(0, args.src)
 
@@ -19,7 +17,6 @@ import pandas as pd  # noqa: E402
 from databricks.feature_engineering import FeatureEngineeringClient  # noqa: E402
 from pyspark import cloudpickle  # noqa: E402
 from pyspark.sql import SparkSession  # noqa: E402
-from pyspark.sql import functions as F  # noqa: E402
 
 from ftse_trading.features import cross, macro, stock, targets  # noqa: E402
 
@@ -27,13 +24,12 @@ from ftse_trading.features import cross, macro, stock, targets  # noqa: E402
 for module in [cross, stock, targets]:
     cloudpickle.register_pickle_by_value(module)
 
-TRAILING_DAYS = 400
 spark = SparkSession.builder.getOrCreate()
 client = FeatureEngineeringClient()
 schema = args.schema
 
 prices = spark.table(f"{schema}.gold_prices_daily").select(
-    "ticker", "date", "open", "high", "low", "close", "adj_close", "volume", "sector"
+    "ticker", "date", "open", "high", "low", "close", "adj_close", "dividends", "volume", "sector"
 )
 market = spark.table(f"{schema}.gold_market_daily")
 ftas = market.where("ticker = '^FTAS'").select("date", "close").toPandas()
@@ -75,12 +71,12 @@ def write(name: str, frame, keys: list[str], time_column: str) -> None:
             description="Point-in-time features. See _docs/data-dictionary.md",
         )
     else:
-        if not args.full:
-            latest = frame.agg(F.max(time_column)).first()[0]
-            frame = frame.where(
-                F.col(time_column) >= F.lit(latest - dt.timedelta(days=TRAILING_DAYS))
-            )
         client.write_table(name=table, df=frame, mode="merge")
+        frame.select(keys).createOrReplaceTempView("current_keys")
+        match = " AND ".join(f"c.{key} = t.{key}" for key in keys)
+        spark.sql(
+            f"DELETE FROM {table} t WHERE NOT EXISTS (SELECT 1 FROM current_keys c WHERE {match})"
+        )
     print(f"{name}: {spark.table(table).count()} rows")
 
 

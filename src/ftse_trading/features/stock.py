@@ -1,9 +1,9 @@
 """Per-stock features. Every value uses only rows up to its own date.
 
-Prices are only used as ratios or returns, so the features do not depend on how the adjusted close
-is anchored (it is restated after each new dividend). A series is split where more than 10 calendar
-days are missing, so that no window runs across a gap. This module imports nothing else from the
-package, so it can be sent to Spark workers.
+Dividends are reinvested from the first row forwards (see `_adjusted`), not backwards from the
+latest close as in gold `adj_close`, so a later dividend cannot change an earlier feature. A series
+is split where more than 10 calendar days are missing, so that no window runs across a gap.
+This module imports nothing else from the package, so it can be sent to Spark workers.
 """
 
 import numpy as np
@@ -149,22 +149,33 @@ def _segment(frame: pd.DataFrame) -> pd.DataFrame:
     return pd.concat([out, pd.DataFrame(patterns, index=frame.index)], axis=1)
 
 
+def _adjusted(frame: pd.DataFrame) -> dict[str, pd.Series]:
+    """Open, high, low and close with dividends reinvested, starting at 100 on the first row.
+
+    Each value depends only on rows up to its date. Rounding removes floating-point noise, which
+    would otherwise make or break ties after a split restates the history.
+    """
+    close = frame["close"].astype(float)
+    factor = (1 + frame["dividends"].fillna(0.0) / close).cumprod()
+    base = close.iloc[0]
+    return {
+        short: (frame[name] / base * 100 * factor).round(6)
+        for short, name in [("o", "open"), ("h", "high"), ("l", "low"), ("c", "close")]
+    }
+
+
 def stock_features(prices: pd.DataFrame, ftas: pd.DataFrame) -> pd.DataFrame:
     """Features for one stock.
 
-    `prices` holds gold rows (ticker, date, open, high, low, close, adj_close, volume). `ftas` holds
+    `prices` holds gold rows (ticker, date, open, high, low, close, dividends, volume). `ftas` holds
     date and close of the FTSE All-Share.
     """
     frame = prices.sort_values("date").reset_index(drop=True)
-    factor = frame["adj_close"] / frame["close"]
     market = ftas.set_index(pd.to_datetime(ftas["date"]))["close"].sort_index()
     dates = pd.to_datetime(frame["date"])
     data = pd.DataFrame(
         {
-            "o": frame["open"] * factor,
-            "h": frame["high"] * factor,
-            "l": frame["low"] * factor,
-            "c": frame["adj_close"],
+            **_adjusted(frame),
             "v": frame["volume"].fillna(0.0),
             "price_close": frame["close"],
             "ftas_close": market.reindex(dates, method="ffill").to_numpy(),

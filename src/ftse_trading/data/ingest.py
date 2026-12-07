@@ -15,6 +15,7 @@ from ftse_trading.data import macro, prices, universe
 HISTORY_START = dt.date(2004, 1, 1)
 DAILY_DAYS = 10
 MAX_MISSING_SHARE = 0.02
+CURRENCY_CHECK_DAY = 0  # Monday
 
 
 def choose_mode(landing: Path) -> str:
@@ -84,6 +85,10 @@ def run(landing: Path, mode: str = "auto", now: dt.datetime | None = None) -> di
     if members is None:
         members = universe.download_universe(now.date())
         counts["universe"] = write(members, landing / "universe", "universe", now)
+    elif now.weekday() == CURRENCY_CHECK_DAY:
+        changed = universe.changed_currencies(members)
+        if changed:
+            raise RuntimeError(f"Quote currency changed, review before downloading: {changed}")
 
     stocks = sorted(members["ticker"])
     tickers = stocks + prices.INDEX_TICKERS + prices.US_TICKERS
