@@ -4,8 +4,10 @@ One section per source: what it provides, how it is downloaded, units, update fr
 how to get the publication date. Row counts by layer are added in M2.
 
 All facts below were checked on 5 Dec 2026 (a Saturday) with `uv run python -m ftse_trading.data.sample`,
-unless a line says otherwise. Samples are saved under `data/raw/`, which is not committed. Licence and
-redistribution terms have not been reviewed yet. They must be checked before the snapshot is published (M2).
+unless a line says otherwise. Samples are saved under `data/raw/`, which is not committed. The sample tables
+below show what the sources held on that day. The pipeline row counts are further down.
+
+No Yahoo-derived data (prices, returns or features) is published. Only results are. See the README.
 
 ## yfinance
 
@@ -35,16 +37,24 @@ Things M2 must handle:
 - **Index volume** is zero on many days, so volume features must not be built from the indices.
 - Zero-volume days also occur in stocks (1,814 for AV.L, mostly in its early history).
 
+Added in M3:
+
+- **Exchange rates:** `GBPUSD=X` and `GBPEUR=X`. Yahoo's daily value is taken near midnight London time at the
+  start of its date, so a price is converted with the last rate dated before it. This converts CPG.L and IHG.L
+  (quoted in dollars) and BCG.L and MTLN.L (quoted in euros) to pence
+- **Total-return benchmark:** `FTAL.L`, the State Street SPDR FTSE UK All Share UCITS ETF (accumulating, in
+  pounds, from February 2012). Its returns are net of fund fees
+
 ## FRED
 
 - **Endpoint:** `https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS10` (no API key)
 - **Series:** DGS10, the US 10-year Treasury yield, as the sample course series
 - **Earliest date:** 2 Jan 1962 · **Rows:** 16,215 · **Unit:** per cent · **Frequency:** daily
 - **Publication lag:** on 5 Dec the latest value was for 3 Dec
-- **Publication date:** not in the CSV. The ALFRED vintage dates need a free API key. Without one, apply a
-  fixed lag per series
-- **Look-ahead warning:** US values for day T appear after the London close of day T. The same applies to the
-  US market tickers from yfinance (S&P 500, VIX, Brent, gold). A conservative rule is needed in M2
+- **Publication date:** not in the CSV. The ALFRED vintage dates need a free API key. Without one, a fixed lag
+  applies: two weekdays (DGS2 and DGS10), which is what a live run sees from FRED after the London close
+- **Look-ahead rule:** the US and global market tickers from yfinance (S&P 500, VIX, Brent, gold and the
+  exchange rates) are lagged by one trading day
 - **Access note:** FRED closed the connection when the request sent a custom User-Agent, so the code sends the
   default one
 
@@ -61,15 +71,15 @@ because the database series found in M1 start at 5 years and the 2-year yield is
 
 | Series | Code or location | Earliest date | Latest on 5 Dec | Unit | Publication date rule |
 |---|---|---|---|---|---|
-| Bank Rate | IUDBEDR | 2 Jan 1975 | 3 Dec | per cent | Same day (changes are announced at noon) |
-| SONIA | IUDSOIA | 2 Jan 1997 | 2 Dec | per cent | Next business day (published in the morning) |
-| 2-year nominal gilt, zero coupon | spot curve spreadsheet | 2 Jan 1979 | 3 Dec | per cent | Next business day |
-| 10-year nominal gilt, zero coupon | spot curve spreadsheet | 2 Jan 1979 | 3 Dec | per cent | Next business day |
+| Bank Rate | IUDBEDR | 2 Jan 1975 | 3 Dec | per cent | One weekday later |
+| SONIA | IUDSOIA | 2 Jan 1997 | 2 Dec | per cent | Two weekdays later |
+| 2-year nominal gilt, zero coupon | spot curve spreadsheet | 2 Jan 1979 | 3 Dec | per cent | One weekday later |
+| 10-year nominal gilt, zero coupon | spot curve spreadsheet | 2 Jan 1979 | 3 Dec | per cent | One weekday later |
 
 - **Frequency:** daily, business days
-- **Publication date:** not in the files. Apply the rules above. The same-day and next-day timings come from
-  the Bank's normal publication practice. The only direct evidence collected is that the current-month
-  spreadsheet was last modified at 10:52 on 4 Dec and held data to 3 Dec
+- **Publication date:** not in the files. The rules above give the backtest what a live run sees after the
+  London close. At 18:10 on Monday 7 Dec the database and curve files reached Friday 4 Dec for Bank Rate and
+  the gilt yields, and Thursday 3 Dec for SONIA
 - The gilt history parses to 12,111 days from 2 Jan 1979 to 30 Nov 2026, with no duplicate dates
 - IUDSNPY and IUDMNPY (5-year and 10-year par yields, from 1993) also download, but were one day behind the
   spreadsheet and have no 2-year equivalent
@@ -87,7 +97,8 @@ because the database series found in M1 start at 5 years and the 2-year yield is
   later (corrected in M2). The monthly `updateDate` field is the latest revision, so it must not be used
 - **Used from M2:** CPI (D7G7) instead of CPIH, for the whole period. Months before 2016 are dated at the end of
   the following month. From 2016 the lag is 41 to 72 days after the first day of the month
-- Monthly GDP is in the plan but is not downloaded (to be confirmed)
+- Monthly GDP is not used. It was first published in 2018, earlier months were calculated afterwards and it
+  is heavily revised (decided on 7 Dec)
 
 ## FTSE 350 constituents
 
@@ -133,22 +144,26 @@ empty, 3.1, 3.1, 3.4, 3.4, so a value published on the prediction date is used t
 
 ## Row counts by layer
 
-A build from empty (backfill with a full refresh) and one daily run on 6 Dec 2026, after the QA fixes. The
-`ftse-daily` job appends these counts to `ops_row_counts` on every run. The local mode produced the same counts
-for the backfill.
+A full refresh and daily run of the `ftse-daily` job on 7 Dec 2026, with the M3 changes. The job appends these
+counts to `ops_row_counts` on every run. The local mode gave the same silver, gold and feature counts.
 
 | Layer | Table | Rows |
 |---|---|---|
-| Bronze | bronze_prices (every downloaded row, including repeats) | 1,409,703 |
-| Bronze | bronze_macro | 36,511 |
+| Bronze | bronze_prices (every downloaded row, including repeats) | 1,419,689 |
+| Bronze | bronze_macro | 36,515 |
 | Bronze | bronze_universe | 257 |
-| Silver | silver_prices_merged (one row per ticker and date) | 1,271,620 |
-| Silver | silver_prices | 1,261,993 |
+| Silver | silver_prices_merged (one row per ticker and date) | 1,281,560 |
+| Silver | silver_prices | 1,271,933 |
 | Silver | quarantine_prices (repaired or dropped) | 9,714 |
-| Silver | silver_macro | 36,441 |
-| Gold | gold_prices_daily (257 stocks, 2004 to 4 Dec 2026) | 1,216,534 |
-| Gold | gold_market_daily (3 UK indices, 5 US and global markets) | 45,459 |
-| Gold | gold_macro | 36,441 |
+| Silver | silver_macro | 36,445 |
+| Gold | gold_prices_daily (257 stocks, 2004 to 7 Dec 2026) | 1,216,791 |
+| Gold | gold_market_daily (indices, tracker, US and global markets, exchange rates) | 55,142 |
+| Gold | gold_macro | 36,445 |
+| Features | features_stock_daily | 1,216,791 |
+| Features | features_macro_daily | 6,285 |
+| Features | targets | 1,216,791 |
+
+The quarantine breakdown below is from the 6 Dec build, which had the same total.
 
 | Quarantine reason | Rows | Tickers |
 |---|---|---|
@@ -166,8 +181,8 @@ for the backfill.
   10% threshold may still be wrong, for example Galliford Try's history looks overstated
 - **Benchmark basis.** `^FTAS` is a price index. Gold stock tables hold `return_1d` (with dividends) and
   `price_return_1d` (without), so the target can compare like with like (gate 2)
-- **Currency.** Yahoo quotes CPG.L and IHG.L in US dollars and BCG.L and MTLN.L in euros. They are not converted,
-  so their returns include currency moves against the sterling benchmark (open)
+- **Currency.** The four stocks quoted in dollars or euros are converted to pence with the previous day's rate.
+  The rate is not the rate at the London close, so their daily returns carry some timing noise
 - **Large moves.** 28 daily moves above 50% remain. They have not all been checked
 - **Smaller bad ticks.** Some lows and highs within the 5 times limit look wrong (for example a TSCO.L low in
   March 2025 far below its close). Any stop-loss test must not rely on them unchecked
@@ -181,8 +196,4 @@ for the backfill.
 - Dropped stale prices leave gaps (149 rows follow a gap of more than 10 days, and SMWH.L has one of 732 days).
   The return across a gap covers the whole gap, so features and targets must check dates, not only count rows
 
-Macro lags: US yields from FRED are dated one weekday after the observation, as decided. FRED itself tends to
-show them after the London close of that day, so a live run may be one day behind the backtest. SONIA and gilt
-yields are also dated one weekday later.
-
-The feature descriptions go in `_docs/data-dictionary.md` (M3).
+The feature descriptions are in `_docs/data-dictionary.md`.

@@ -27,6 +27,10 @@ Confirmed in M1. Keep this section accurate.
 - `databricks bundle run export_snapshot --profile ftse` - gold tables to parquet in the Volume (private)
 - `uv run python -m ftse_trading.data.local --download` - local mode: download, then silver and gold parquet in
   `data/interim/`
+- `uv run python -m ftse_trading.features.build` - local features and targets from the gold parquet
+- `uv run python -m ftse_trading.features.dictionary` - rewrite `_docs/data-dictionary.md`
+- `databricks bundle run feature_parity --profile ftse` - compare the feature store training set with the local
+  assembly
 
 ## Structure
 

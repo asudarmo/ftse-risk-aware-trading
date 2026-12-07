@@ -149,10 +149,14 @@ def gold_prices_daily():
     # Pence stocks pass through. The few others are converted with their currency's daily rate.
     pence = stocks.where("currency = 'GBp'").select(columns)
     pairs = spark.createDataFrame(list(FX_TICKERS.items()), "currency string, ticker string")
-    rates = silver.join(pairs, "ticker").select("currency", "date", "close")
+    # New column names, otherwise Spark sees an ambiguous self-join of silver_prices.
+    rates = silver.join(pairs, "ticker").select(
+        "currency", F.col("date").alias("rate_date"), F.col("close").alias("rate")
+    )
 
     def convert(group, fx):
         currency = group["currency"].iloc[0]
+        fx = fx.rename(columns={"rate_date": "date", "rate": "close"})
         return pd.concat(
             [gold.to_sterling(one, fx, currency)[columns] for _, one in group.groupby("ticker")]
         )

@@ -214,3 +214,17 @@ Decision (user): keep yfinance with incremental 10-day downloads for this non-co
 Yahoo-derived data (raw prices, returns or features). The run-from-file regime saves the user's own download to
 local parquet and reads it later. Only results are published (metrics, charts, signal history). No Hugging Face
 token is needed for now. This replaces the earlier plan to publish snapshots.
+
+## 2026-12-07 Feature design
+Decision: features are returns, ratios and ranks, never price levels. A price series is split at gaps of more
+than 10 days, so no window runs across missing history. Macro values are joined as of their publication date.
+Why: the adjusted close is rebased by each new dividend, and dropped stale prices leave gaps.
+Alternatives: use adjusted price levels (values would change after the prediction date).
+
+## 2026-12-07 Target calendar and stale prices
+Decision: the 20 days are FTSE All-Share trading days. A stock with no price in the 5 days up to the end date
+has no label. Labels are stored in their own table, apart from the features.
+Why: every stock is then measured over the same window as the benchmark, and a label cannot leak into the
+features.
+Alternatives: count each stock's own rows (windows would differ between stocks). The horizon, threshold and
+periods are still open at gate 2.
