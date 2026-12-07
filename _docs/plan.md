@@ -194,8 +194,8 @@ Live flow:
    - Silver: cleaned and validated with expectations. New rows are merged on (ticker, date), so revised or
      re-downloaded days replace old values without duplicates.
    - Gold: Unity Catalog feature tables (per-stock daily features keyed by ticker and date, macro and market
-     features keyed by publication date) and a separate targets table. Rolling features recompute a trailing
-     window (about one year) instead of the full history.
+     features keyed by publication date) and a separate targets table. Features are recomputed over the full
+     history, so repairs to old prices reach the tables.
 3. Training job. Builds the training set with as-of joins, tracks models in MLflow and registers them in
    Unity Catalog with their feature lookups. Run by a person.
 4. Daily job. Score the latest data (feature lookups packaged with the model), update the paper portfolio, write signals and monitoring tables, send

@@ -35,3 +35,16 @@ Next: user review of M2, then M3 (features, targets, publishable snapshot, EDA).
 
 Open questions: monthly GDP (drop or add), the four stocks quoted in dollars or euros, benchmark basis at
 gate 2, whether FRED yields should lag two days, and a Hugging Face write token for the M3 snapshot.
+
+## 2026-12-07 M3 features and EDA
+
+Done: M2 review decisions applied (GDP dropped, four stocks converted to sterling, lags that match a live run,
+FTAL.L as the total-return benchmark, no publication of Yahoo-derived data). Features, targets, data dictionary
+and EDA notebook. Databricks feature tables, targets table and a parity check that passes. QA failed the first
+version because features changed with the anchor of the adjusted close. Fixed, rebuilt and sent back to QA.
+
+Next: the user decides gate 2 and reviews M3. Then M4 (return models).
+
+Open questions: gate 2. Whether to edit or delete earlier QA comments on issues 6 and 7, which quote a few Yahoo
+prices and returns.
+
