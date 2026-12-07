@@ -4,8 +4,10 @@ import datetime as dt
 import io
 
 import pandas as pd
+import yfinance as yf
 
-from ftse_trading.data.common import USER_AGENT, fetch
+from ftse_trading.data.cleaning import find_unit_jumps
+from ftse_trading.data.common import USER_AGENT, fetch, retry
 
 PAGES = {"FTSE_100_Index": ("FTSE 100", 100), "FTSE_250_Index": ("FTSE 250", 250)}
 
@@ -163,10 +165,37 @@ def build_universe(constituents: pd.DataFrame, as_of: dt.date) -> pd.DataFrame:
     return out.sort_values("ticker").reset_index(drop=True)
 
 
+SUPPORTED_CURRENCIES = {"GBp", "GBP", "USD", "EUR"}
+
+
+def quote_currency(ticker: str) -> tuple[str, bool]:
+    """(quote currency, whether the history has a break that a currency change would cause)."""
+
+    def once() -> tuple[str, bool]:
+        source = yf.Ticker(ticker)
+        history = source.history(period="max", auto_adjust=False)
+        currency = source.get_history_metadata()["currency"]
+        foreign = currency not in ("GBp", "GBP")
+        return currency, foreign and not find_unit_jumps(history["Close"]).empty
+
+    return retry(once)
+
+
+def add_currency(members: pd.DataFrame, lookup=quote_currency) -> pd.DataFrame:
+    """Add the quote currency. Stocks that cannot be converted safely are dropped and listed."""
+    found = {ticker: lookup(ticker) for ticker in members["ticker"]}
+    bad = {t: c for t, (c, changed) in found.items() if changed or c not in SUPPORTED_CURRENCIES}
+    if bad:
+        print(f"Dropped for an unsupported or changing quote currency: {bad}")
+    out = members[~members["ticker"].isin(bad)].copy()
+    out["currency"] = out["ticker"].map(lambda t: found[t][0])
+    return out.reset_index(drop=True)
+
+
 def download_universe(as_of: dt.date) -> pd.DataFrame:
     frames = []
     for page, (index_name, size) in PAGES.items():
         url = f"https://en.wikipedia.org/wiki/{page}"
         html = fetch(url, headers={"User-Agent": USER_AGENT}).text
         frames.append(parse_constituents(html, index_name, size))
-    return build_universe(pd.concat(frames, ignore_index=True), as_of)
+    return add_currency(build_universe(pd.concat(frames, ignore_index=True), as_of))

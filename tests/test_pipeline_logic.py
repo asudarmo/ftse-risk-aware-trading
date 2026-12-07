@@ -80,10 +80,11 @@ def test_large_real_fall_is_kept():
     assert (out["status"] == "ok").all()
 
 
-def test_us_and_sonia_values_are_public_the_next_weekday():
+def test_macro_lags_match_what_a_live_run_sees():
     friday = pd.Series([dt.date(2026, 12, 4)])
-    assert macro.next_business_day(friday).tolist() == [dt.date(2026, 12, 7)]
-    assert macro.same_day(friday).tolist() == [dt.date(2026, 12, 4)]
+    seen = {name: macro.lagged(friday, days).iloc[0] for name, days in macro.LAG_DAYS.items()}
+    assert {seen["bank_rate"], seen["gilt_2y"], seen["gilt_10y"]} == {dt.date(2026, 12, 7)}
+    assert {seen["sonia"], seen["us_dgs2"], seen["us_dgs10"]} == {dt.date(2026, 12, 8)}
 
 
 def test_cpi_publication_dates():
@@ -252,3 +253,20 @@ def test_unfinished_us_bar_and_weekend_rows_are_dropped():
         ["^VIX", dt.date(2026, 12, 3)],
         ["A.L", dt.date(2026, 12, 4)],
     ]
+
+
+def test_foreign_prices_use_the_last_rate_before_the_day():
+    frame = series([30.0, 31.0, 33.0]).assign(dividends=[0.0, 0.5, 0.0])
+    fx = pd.DataFrame({"date": frame["date"], "close": [1.25, 1.20, 1.50]})
+    out = gold.to_sterling(frame, fx, "USD")
+    # The first day has no earlier rate. Later days use the previous day's rate.
+    assert out["close"].tolist() == pytest.approx([31 / 1.25 * 100, 33 / 1.20 * 100])
+    assert out["dividends"].iloc[0] == pytest.approx(0.5 / 1.25 * 100)
+    assert gold.to_sterling(frame, None, "GBp")["close"].tolist() == [30.0, 31.0, 33.0]
+
+
+def test_unsupported_or_changing_currency_is_dropped():
+    members = pd.DataFrame({"ticker": ["A.L", "B.L", "C.L"]})
+    lookup = {"A.L": ("USD", False), "B.L": ("CHF", False), "C.L": ("EUR", True)}
+    out = universe.add_currency(members, lookup.get)
+    assert out.values.tolist() == [["A.L", "USD"]]

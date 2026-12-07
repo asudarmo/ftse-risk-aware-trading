@@ -14,18 +14,25 @@ START = dt.date(2003, 1, 1)
 COLUMNS = ["series", "date", "value", "published_date"]
 
 
-def next_business_day(dates: pd.Series) -> pd.Series:
-    """The following weekday. An as-of join on trading days then handles holidays."""
-    return (pd.to_datetime(dates) + pd.offsets.BDay(1)).dt.date
+# Weekdays from the observation date until a live run, after the London close, can see the value.
+LAG_DAYS = {
+    "bank_rate": 1,
+    "sonia": 2,
+    "gilt_2y": 1,
+    "gilt_10y": 1,
+    "us_dgs2": 2,
+    "us_dgs10": 2,
+}
 
 
-def same_day(dates: pd.Series) -> pd.Series:
-    return pd.to_datetime(dates).dt.date
+def lagged(dates: pd.Series, days: int) -> pd.Series:
+    """`days` weekdays later. An as-of join on trading days then handles holidays."""
+    return (pd.to_datetime(dates) + pd.offsets.BDay(days)).dt.date
 
 
-def _long(frame: pd.DataFrame, series: str, value: str, rule) -> pd.DataFrame:
+def _long(frame: pd.DataFrame, series: str, value: str) -> pd.DataFrame:
     out = pd.DataFrame({"series": series, "date": frame["date"], "value": frame[value]})
-    out["published_date"] = rule(out["date"])
+    out["published_date"] = lagged(out["date"], LAG_DAYS[series])
     return out[out["date"] >= START]
 
 
@@ -98,14 +105,14 @@ def download_gilts(daily: bool, days: int) -> pd.DataFrame:
 def download_macro(daily: bool = False, days: int = 10) -> pd.DataFrame:
     """All macro series in long form. Daily mode keeps the latest `days` observations of each."""
     frames = [
-        _long(boe.download_series("IUDBEDR"), "bank_rate", "value", same_day),
-        _long(boe.download_series("IUDSOIA"), "sonia", "value", next_business_day),
+        _long(boe.download_series("IUDBEDR"), "bank_rate", "value"),
+        _long(boe.download_series("IUDSOIA"), "sonia", "value"),
     ]
     gilts = download_gilts(daily, days)
     for column in ["gilt_2y", "gilt_10y"]:
-        frames.append(_long(gilts, column, column, next_business_day))
+        frames.append(_long(gilts, column, column))
     for code, name in FRED_SERIES.items():
-        frames.append(_long(fred.download_fred(code), name, "value", next_business_day))
+        frames.append(_long(fred.download_fred(code), name, "value"))
     if daily:
         frames = [f.sort_values("date").tail(days) for f in frames]
     frames.append(download_cpi(last_months=days if daily else None))

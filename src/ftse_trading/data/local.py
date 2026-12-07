@@ -11,6 +11,7 @@ from pathlib import Path
 import pandas as pd
 
 from ftse_trading.data import cleaning, gold, ingest
+from ftse_trading.data.gold import FX_TICKERS
 from ftse_trading.data.prices import INDEX_TICKERS, US_TICKERS
 
 INTERNAL = ["downloaded_at", "raw_close", "raw_dividends", "status", "reason"]
@@ -39,9 +40,18 @@ def build(landing: Path) -> dict[str, pd.DataFrame]:
     )
     silver = checked[checked["status"] != "dropped"]
     quarantine = checked[checked["status"] != "ok"]
+    currency = members.set_index("ticker")["currency"]
+    fx = {code: silver[silver["ticker"] == pair] for code, pair in FX_TICKERS.items()}
     gold_prices = pd.concat(
-        [gold.stock_days(g) for t, g in silver.groupby("ticker") if t in stocks], ignore_index=True
-    ).merge(members[["ticker", "company", "index_name", "sector"]], on="ticker", how="left")
+        [
+            gold.stock_days(gold.to_sterling(g, fx.get(currency[t]), currency[t]))
+            for t, g in silver.groupby("ticker")
+            if t in stocks
+        ],
+        ignore_index=True,
+    ).merge(
+        members[["ticker", "company", "index_name", "sector", "currency"]], on="ticker", how="left"
+    )
     gold_market = pd.concat(
         [
             gold.market_days(g, lagged=t in US_TICKERS)

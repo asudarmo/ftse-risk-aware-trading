@@ -2,9 +2,38 @@
 
 import pandas as pd
 
-INDEX_TICKERS = ["^FTAS", "^FTSE", "^FTMC"]
+# Accumulating FTSE All-Share tracker: the total-return benchmark for simulations.
+TOTAL_RETURN_BENCHMARK = "FTAL.L"
+INDEX_TICKERS = ["^FTAS", "^FTSE", "^FTMC", TOTAL_RETURN_BENCHMARK]
 # S&P 500, VIX, Brent, gold and sterling. Treated as known one trading day later.
-US_TICKERS = ["^GSPC", "^VIX", "BZ=F", "GC=F", "GBPUSD=X"]
+US_TICKERS = ["^GSPC", "^VIX", "BZ=F", "GC=F", "GBPUSD=X", "GBPEUR=X"]
+# Quote currencies other than pence, and the Yahoo pair that gives units of them per pound.
+FX_TICKERS = {"USD": "GBPUSD=X", "EUR": "GBPEUR=X"}
+MONEY_COLUMNS = ["open", "high", "low", "close", "adj_close", "dividends"]
+
+
+def to_sterling(frame: pd.DataFrame, fx: pd.DataFrame, currency: str) -> pd.DataFrame:
+    """Convert one stock's prices and dividends to pence.
+
+    `fx` has date and close (units of `currency` per pound). Each row uses the last rate dated
+    before it, which is what a live run holds after the London close. Rows with no earlier rate are
+    removed.
+    """
+    out = frame.sort_values("date").reset_index(drop=True).copy()
+    if currency == "GBp":
+        return out
+    if currency == "GBP":
+        factor = pd.Series(100.0, index=out.index)
+    else:
+        left = pd.DataFrame({"date": pd.to_datetime(out["date"])})
+        right = pd.DataFrame({"date": pd.to_datetime(fx["date"]), "rate": fx["close"]})
+        right = right.dropna().sort_values("date")
+        rates = pd.merge_asof(left, right, on="date", allow_exact_matches=False)["rate"]
+        factor = 100.0 / rates
+    for column in MONEY_COLUMNS:
+        if column in out:
+            out[column] = out[column] * factor.to_numpy()
+    return out[factor.notna().to_numpy()].reset_index(drop=True)
 
 
 def stock_days(frame: pd.DataFrame) -> pd.DataFrame:

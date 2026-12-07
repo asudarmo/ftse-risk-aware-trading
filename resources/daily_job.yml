@@ -1,4 +1,4 @@
-# One job: download, pipeline, checks. The score task is added in M7, with the schedule.
+# One job: download, pipeline, checks, features. The score task is added in M7, with the schedule.
 resources:
   pipelines:
     medallion:
@@ -40,6 +40,17 @@ resources:
           spark_python_task:
             python_file: ../scripts/table_checks.py
             parameters: ["--schema", "${var.catalog}.${resources.schemas.ftse.name}"]
+        - task_key: features
+          depends_on:
+            - task_key: checks
+          environment_key: features
+          spark_python_task:
+            python_file: ../scripts/build_features.py
+            parameters:
+              - "--src"
+              - "${workspace.file_path}/src"
+              - "--schema"
+              - "${var.catalog}.${resources.schemas.ftse.name}"
       environments:
         - environment_key: download
           spec:
@@ -48,6 +59,28 @@ resources:
         - environment_key: base
           spec:
             environment_version: "4"
+        - environment_key: features
+          spec:
+            environment_version: "4"
+            dependencies: [TA-Lib, databricks-feature-engineering]
+
+    feature_parity:
+      name: ftse-feature-parity
+      tasks:
+        - task_key: parity
+          environment_key: features
+          spark_python_task:
+            python_file: ../scripts/feature_parity.py
+            parameters:
+              - "--src"
+              - "${workspace.file_path}/src"
+              - "--schema"
+              - "${var.catalog}.${resources.schemas.ftse.name}"
+      environments:
+        - environment_key: features
+          spec:
+            environment_version: "4"
+            dependencies: [TA-Lib, databricks-feature-engineering, yfinance, lxml, openpyxl]
 
     export_snapshot:
       name: ftse-export-snapshot

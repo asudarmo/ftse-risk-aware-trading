@@ -6,6 +6,7 @@ The cleaning and gold rules are the functions in the package, which the local mo
 
 import sys
 
+import pandas as pd
 from pyspark import cloudpickle
 from pyspark import pipelines as dp
 from pyspark.sql import SparkSession
@@ -15,7 +16,7 @@ spark = SparkSession.getActiveSession()
 sys.path.insert(0, spark.conf.get("ftse.src"))
 
 from ftse_trading.data import cleaning, gold  # noqa: E402
-from ftse_trading.data.gold import INDEX_TICKERS, US_TICKERS  # noqa: E402
+from ftse_trading.data.gold import FX_TICKERS, INDEX_TICKERS, US_TICKERS  # noqa: E402
 
 # Python workers cannot see the workspace folder, so these modules travel with the functions.
 cloudpickle.register_pickle_by_value(cleaning)
@@ -34,7 +35,7 @@ MACRO_SCHEMA = (
 )
 UNIVERSE_SCHEMA = (
     "company string, ticker string, index_name string, source_label string, sector string, "
-    "downloaded_on date, downloaded_at timestamp"
+    "downloaded_on date, currency string, downloaded_at timestamp"
 )
 CHECKED_SCHEMA = (
     PRICE_SCHEMA + ", raw_close double, raw_dividends double, status string, reason string"
@@ -139,15 +140,35 @@ def check_duplicates():
 @dp.expect("plausible_return", "return_1d IS NULL OR abs(return_1d) < 0.5")
 def gold_prices_daily():
     members = spark.read.table("silver_universe").select(
-        "ticker", "company", "index_name", "sector"
+        "ticker", "company", "index_name", "sector", "currency"
     )
-    frame = spark.read.table("silver_prices").join(members.select("ticker"), "ticker", "leftsemi")
+    silver = spark.read.table("silver_prices")
+    stocks = silver.join(members.select("ticker", "currency"), "ticker")
+    columns = [f.split()[0] for f in CHECKED_SCHEMA.split(", ")]
+
+    # Pence stocks pass through. The few others are converted with their currency's daily rate.
+    pence = stocks.where("currency = 'GBp'").select(columns)
+    pairs = spark.createDataFrame(list(FX_TICKERS.items()), "currency string, ticker string")
+    rates = silver.join(pairs, "ticker").select("currency", "date", "close")
+
+    def convert(group, fx):
+        currency = group["currency"].iloc[0]
+        return pd.concat(
+            [gold.to_sterling(one, fx, currency)[columns] for _, one in group.groupby("ticker")]
+        )
+
+    converted = (
+        stocks.where("currency != 'GBp'")
+        .groupBy("currency")
+        .cogroup(rates.groupBy("currency"))
+        .applyInPandas(convert, schema=CHECKED_SCHEMA)
+    )
     schema = CHECKED_SCHEMA + ", price_return_1d double, return_1d double"
 
     def returns(group):
         return gold.stock_days(group)
 
-    out = frame.groupBy("ticker").applyInPandas(returns, schema=schema)
+    out = pence.unionByName(converted).groupBy("ticker").applyInPandas(returns, schema=schema)
     return out.drop(*INTERNAL_COLUMNS).join(members, "ticker")
 
 
