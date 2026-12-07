@@ -30,8 +30,8 @@ Things M2 must handle:
   moves of about 100× or more in CLDN.L, FRAS.L, MEGP.L, PNL.L, PPH.L and ROSE.L, and one more in BGEO.L that
   did not appear when the ticker was downloaded again. MEGP.L and ROSE.L switch to pounds for a few days and
   back.
-- **Rows before listing.** FRAS.L has a price of 6.5 on the day before it jumps to 281 in February 2007, its
-  listing month. Rows like this look unreliable and need a rule.
+- **Rows before listing.** FRAS.L has placeholder prices that jump by about 40 times in its listing month. Rows
+  like this look unreliable and need a rule.
 - **Index volume** is zero on many days, so volume features must not be built from the indices.
 - Zero-volume days also occur in stocks (1,814 for AV.L, mostly in its early history).
 
@@ -169,8 +169,8 @@ for the backfill.
 - **Currency.** Yahoo quotes CPG.L and IHG.L in US dollars and BCG.L and MTLN.L in euros. They are not converted,
   so their returns include currency moves against the sterling benchmark (open)
 - **Large moves.** 28 daily moves above 50% remain. They have not all been checked
-- **Smaller bad ticks.** Some lows and highs within the 5 times limit look wrong (for example TSCO.L on 14 Mar
-  2025, low 75 against a close of 339). Any stop-loss test must not rely on them unchecked
+- **Smaller bad ticks.** Some lows and highs within the 5 times limit look wrong (for example a TSCO.L low in
+  March 2025 far below its close). Any stop-loss test must not rely on them unchecked
 
 ## Rules for M3 features, from QA
 

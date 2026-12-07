@@ -189,12 +189,11 @@ def test_mode_and_window_depend_on_the_last_complete_download(tmp_path):
 
 
 def test_total_return_includes_the_whole_dividend():
-    # Lloyds, 11 April 2024: 53.12p to 50.66p with a 1.84p dividend.
-    frame = series([53.12, 50.66]).assign(dividends=[0.0, 1.84])
+    frame = series([50.0, 47.0]).assign(dividends=[0.0, 2.0])
     out = gold.stock_days(frame)
-    assert out["return_1d"].iloc[1] == pytest.approx((50.66 + 1.84) / 53.12 - 1)
-    assert out["price_return_1d"].iloc[1] == pytest.approx(50.66 / 53.12 - 1)
-    assert out["adj_close"].iloc[1] == 50.66
+    assert out["return_1d"].iloc[1] == pytest.approx((47 + 2) / 50 - 1)
+    assert out["price_return_1d"].iloc[1] == pytest.approx(47 / 50 - 1)
+    assert out["adj_close"].iloc[1] == 47.0
     assert out["adj_close"].iloc[1] / out["adj_close"].iloc[0] - 1 == pytest.approx(
         out["return_1d"].iloc[1]
     )

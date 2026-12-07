@@ -4,7 +4,7 @@ Capstone for the DataTalksClub Stock Market Analytics Zoomcamp 2026 (project att
 23:59 Dublin time, peer reviews due 21 Dec 2026). It is also a portfolio project for data engineering and
 data science roles in financial services. Working title. The repo name is to be confirmed in M1.
 
-This plan is the source of truth for scope. Status: draft, 3 Dec 2026, updated 5 Dec 2026.
+This plan is the source of truth for scope. Status: draft, 3 Dec 2026, updated 7 Dec 2026.
 
 ## 1. Why this project
 
@@ -71,7 +71,7 @@ Pricing Workbench already shows custom app work. A Databricks App (Streamlit) is
 | yfinance | Daily OHLCV for FTSE 350 constituents · FTSE 100, FTSE 250 and FTSE All-Share indices · the course's market tickers (S&P 500, VIX, Brent, gold, GBPUSD) | Daily | Course data source |
 | FRED | Course macro series (US rates, inflation) | Daily to monthly | Course data source |
 | Bank of England database | Bank Rate, SONIA, nominal gilt yields (2-year, 10-year) | Daily | New data source |
-| ONS | CPIH inflation and monthly GDP | Monthly, with publication dates | New data source |
+| ONS | CPI inflation (D7G7) | Monthly, with publication dates | New data source |
 | Constituent list | FTSE 350 members with ICB sector | Snapshot | Universe (source decided at gate 1) |
 
 Size: about 350 stocks × about 20 years × 252 trading days is roughly 1.7 million stock-days, which meets
@@ -88,8 +88,10 @@ Known data issues to handle and document:
 
 ### 4.1 Target and periods
 
-- Main target: the stock's forward 20-trading-day return minus the FTSE All-Share's, as a binary flag
-  (above zero or not). The return itself is kept for simulation (gate 2).
+- Main target: the stock's forward 20-trading-day price return minus the FTSE All-Share price return, as a
+  binary flag (above zero or not). Price is compared with price (horizon and periods confirmed at gate 2).
+- Simulations compare total returns with a total-return benchmark, the accumulating All-Share tracker FTAL.L.
+  A total-return strategy is never compared with the price index.
 - Each row is a decision point (ticker, date). Features use only what was known at that day's close. The
   label is known 20 trading days later.
 
@@ -122,7 +124,8 @@ Proposed periods (confirmed at gate 2):
   set on a sample, and a test pins down same-day publications (ONS publishes at 07:00, so that value is known
   at that day's close).
 - Revisions: sources are downloaded as they are today, not as first published. This small leak is documented.
-  Rates and inflation, which are rarely revised, are preferred over GDP.
+  Rates and inflation are rarely revised. Monthly GDP is not used.
+- Availability in the backtest equals availability in a live run (`_docs/data-sources.md` lists each lag).
 - Targets are kept in their own table, outside the feature tables, so a label cannot become a feature.
 
 ### 4.2 Features
@@ -130,7 +133,7 @@ Proposed periods (confirmed at gate 2):
 - Course features: momentum and volatility indicators from TA-Lib, candlestick patterns, growth over several
   windows, macro from yfinance and FRED, date dummies.
 - New features (20+, each described in `_docs/data-dictionary.md`): Bank Rate level and change, SONIA, gilt
-  2s10s slope, real rate (gilt yield minus CPIH), rate-regime dummies, sector dummies, sector × rate-change
+  2s10s slope, real rate (gilt yield minus CPI), rate-regime dummies, sector dummies, sector × rate-change
   interactions, distance from the 52-week high and low, strength against the sector and the index, rolling
   beta, drawdown so far, volume shocks.
 
@@ -167,16 +170,16 @@ Proposed periods (confirmed at gate 2):
 
 ## 5. Architecture
 
-Three run modes share one Python package (`src/ftse_trading/`). They cover the rubric's two regimes.
+Two run regimes share one Python package (`src/ftse_trading/`), as the rubric asks.
 
-| Mode | Starts from | Runs | For |
+| Regime | Starts from | Runs | For |
 |---|---|---|---|
-| Gold snapshot | Published gold parquet (features and labels) | Training set, models, prediction, simulation | Quick review, no download or transformations |
-| Silver snapshot | Published silver parquet (clean prices and macro) | Features, as-of joins, then everything above | Reviewers checking the feature and join logic |
-| Download | Live sources | The full pipeline, locally or on Databricks | Daily runs and the latest data |
+| Download | Live sources | The full pipeline, locally or on Databricks. The download is saved to local parquet | First run, daily runs and the latest data |
+| Run from file | The user's own saved parquet | Features, as-of joins, models, prediction and simulation, with no download | Repeating or reviewing the work |
 
-- Snapshots are exported from the Unity Catalog silver and gold tables by the daily job and published
-  outside GitHub (Hugging Face Datasets). Reviewers do not need a Databricks account.
+- No Yahoo-derived data is published (raw prices, returns or features). Only results are published: metrics,
+  charts and signal history. A reviewer creates their own files with one download.
+- Production use would need a licensed data vendor.
 - Feature calculations are pandas functions in the package. On Databricks they run per stock with
   `applyInPandas`, and locally they run directly. Only the final as-of assembly differs (4.1.1).
 
@@ -206,12 +209,12 @@ Jobs and the pipeline are defined as code with Databricks Asset Bundles (`databr
 | Milestone | Dates | Deliverables | Done when |
 |---|---|---|---|
 | M1 Setup and feasibility | 5 Dec | Repo, uv, pytest, ruff, CI · Free Edition workspace · test which sources are reachable from serverless compute · TA-Lib install test · constituent list | Gates 1 and 3 decided · a hello-world bundle job runs |
-| M2 Data pipeline | 6 Dec | Download scripts for all sources · bronze, silver and gold · expectations · incremental load · parquet snapshot published outside GitHub | Row counts and checks pass · gold table over 1 million rows |
+| M2 Data pipeline | 6 Dec | Download scripts for all sources · bronze, silver and gold · expectations · incremental load · parquet files for the run-from-file regime | Row counts and checks pass · gold table over 1 million rows |
 | M3 Features and EDA | 7 Dec | Feature sets (TO_PREDICT, NUMERIC, DUMMIES) · feature tables and targets table · as-of training set with parity test · 20+ new features documented · EDA notebook | Data dictionary complete · gate 2 decided |
 | M4 Return models | 8 Dec | Baselines, DecisionTree, RandomForest, XGBoost or LightGBM · tuning · decision rules · MLflow | Comparison table on validation and test periods · gate 4 decided |
 | M5 Tail-risk overlay | 9 Dec | Frequency and severity models · expected loss · calibration checks | Gate 5 decided |
 | M6 Simulation | 10 Dec | sim1–sim4 · out-of-sample backtest (fixed model, walk-forward if time allows) · exact simulation with reinvestment and costs · benchmark metrics · deep dive | Gate 6 decided |
-| M7 Automation and monitoring | 11 Dec | Scheduled daily job · three run modes · snapshot export to Hugging Face · workflow notebook · dashboard · Telegram message · Dockerfile | A clean scheduled run produces the latest signals |
+| M7 Automation and monitoring | 11 Dec | Scheduled daily job · two run regimes · workflow notebook · dashboard · Telegram message · Dockerfile | A clean scheduled run produces the latest signals |
 | M8 Write-up | 12 Dec | README · notebooks run top to bottom · reproducibility check from a clean clone | A reviewer can follow and reproduce |
 | Submit | 13 Dec | Buffer, final checks, submission | Submitted |
 
@@ -240,17 +243,17 @@ If time runs short, cut in this order:
 3. sim4 (keep sim1 to sim3)
 4. Severity model (keep the frequency model and a fixed severity assumption)
 
-Never cut: point-in-time joins, time-based validation, the exact simulation with costs, snapshot mode and
-the README.
+Never cut: point-in-time joins, time-based validation, the exact simulation with costs, the run-from-file regime
+and the README.
 
 Risks:
 
 - A data source is blocked from Free Edition. Mitigation: GitHub Actions ingest into the Volume.
-- The Free Edition compute quota runs out. Mitigation: daily schedule only, small SQL warehouse, snapshot
-  mode for heavy research.
+- The Free Edition compute quota runs out. Mitigation: daily schedule only, small SQL warehouse, local
+  run-from-file regime for heavy research.
 - TA-Lib does not install on serverless compute. Mitigation: a pure-Python indicator library, logged as a
   decision.
-- yfinance changes or rate-limits. Mitigation: retries and the parquet snapshot.
+- yfinance changes or rate-limits. Mitigation: retries and the saved parquet files.
 - Results look too good. Mitigation: QA pass on simulation code to look for look-ahead bias.
 
 ## 9. Out of scope

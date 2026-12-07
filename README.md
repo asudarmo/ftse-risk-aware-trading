@@ -4,9 +4,15 @@ Work in progress. Capstone project for the DataTalksClub Stock Market Analytics 
 
 The project predicts which FTSE 350 stocks will beat the FTSE All-Share over the next 20 trading days, adds
 Bank of England rate and gilt-curve features, and sizes positions with a model of large losses. It runs on
-Databricks Free Edition, and locally from a data snapshot.
+Databricks Free Edition, and locally from files that you download yourself.
 
 This is a research project. It is not investment advice and places no real orders.
+
+## Data and licensing
+
+Prices come from Yahoo Finance through yfinance, for non-commercial research only. No Yahoo-derived data
+(prices, returns or features) is published here. You create your own files with one download. Production use
+would need a licensed data vendor.
 
 ## Known limitations
 

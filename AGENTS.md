@@ -2,7 +2,7 @@
 
 A FTSE 350 trading strategy that predicts which stocks will beat the FTSE All-Share over the next 20 trading
 days, adds Bank of England rate and gilt-curve features, and sizes positions with an actuarial-style
-tail-risk model. Built on Databricks Free Edition, with a local snapshot mode. It is the capstone for the
+tail-risk model. Built on Databricks Free Edition, with a local run-from-file regime. It is the capstone for the
 DataTalksClub Stock Market Analytics Zoomcamp, due 13 Dec 2026. The scope is in `_docs/plan.md`. Read it
 before starting any task.
 
@@ -32,7 +32,7 @@ Confirmed in M1. Keep this section accurate.
 
 - `src/ftse_trading/` - installable package. All reusable logic lives here, so the same code runs locally and
   on Databricks.
-  - `data/` - downloads (yfinance, FRED, Bank of England, ONS) and snapshot loading
+  - `data/` - downloads (yfinance, FRED, Bank of England, ONS) and loading saved files
   - `features/` - feature building and feature-set definitions
   - `models/` - return models, tuning and decision rules
   - `risk/` - tail-risk frequency and severity models, expected loss
@@ -51,11 +51,12 @@ Confirmed in M1. Keep this section accurate.
 
 ## Rules
 
-- Never commit data files. The snapshot is published outside GitHub with a download link.
+- Never commit data files. Never publish Yahoo-derived data (raw prices, returns or features), including in
+  notebook outputs, issues or documents. Publish only results (metrics, charts, signal history).
 - No look-ahead. Features use only information public at the close of the prediction date. Macro series are
   joined on their publication date. Train, validation and test periods are separated by a 20-trading-day gap.
 - Simulations include costs (0.5% stamp duty on purchases plus a spread and commission assumption).
-- The same package code runs in snapshot mode and live mode. No logic only in Databricks notebooks.
+- The same package code runs in the run-from-file regime and live mode. No logic only in Databricks notebooks.
 - Downloads are scripted and retry on failure. Record row counts at each layer.
 - Set random seeds.
 - Do not add a dependency without asking.

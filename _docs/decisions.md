@@ -173,3 +173,44 @@ more than 5 times from the close are repaired. Runs of 5 or more stale placehold
 break must persist, so one bad tick cannot remove history. Weekend rows and unfinished US bars are not stored.
 Why: each was found as a real case or a constructed failure during QA. Stale prices would understate risk.
 Alternatives: leaving them to feature code.
+
+## 2026-12-07 Monthly GDP dropped
+Decision (user): monthly GDP is not used.
+Why: it was first published in 2018, earlier months were calculated afterwards, and it is heavily revised, so a
+backtest would see values that nobody had at the time.
+Alternatives: quarterly GDP with release dates (more work for little signal).
+
+## 2026-12-07 Stocks quoted in dollars and euros
+Decision (user): CPG.L, IHG.L, BCG.L and MTLN.L are converted to sterling pence with daily GBPUSD and GBPEUR
+from yfinance, using the last rate dated before the trading day. A stock whose quote currency changes within its
+history would be dropped.
+Check: none of the four shows a currency break (no jump of the size a change would cause), so all are kept.
+Why the previous day: Yahoo's daily FX value is taken at about 00:00 London on its date (median 1.4 basis points
+from the hourly value then), and a live run never stores the current day's bar. Using the previous value gives
+the backtest and the live run the same number. The median gap to the 16:00 rate is 34 basis points for GBPUSD.
+Alternatives: the same-day value (24 basis points, but not stored by a live run that evening).
+
+## 2026-12-07 Backtest availability equals live availability
+Decision (user): US yields are lagged two trading days, and the same principle applies to every macro series.
+Evidence: on Monday 7 Dec at 18:10 London, Bank Rate and gilt yields reached Friday, while SONIA and FRED yields
+reached only Thursday.
+Lags: Bank Rate and gilt yields one weekday, SONIA and US yields two weekdays, CPI on its release date, US and
+global market tickers one weekday. Stock and UK index prices are same day. This assumes the daily job runs after
+17:00 London.
+Limit: the lags rest on one observation and the publishers' usual practice. Holidays can delay a release by a
+further day.
+
+## 2026-12-07 Gate 2 inputs: like-for-like comparisons
+Decision (user): the target is the stock price return minus the FTSE All-Share price return. Simulations compare
+total returns with a total-return benchmark. A total-return strategy is never compared with the price index.
+Benchmark: FTAL.L, the State Street SPDR FTSE UK All Share UCITS ETF (accumulating, in pounds, from February
+2012). It returned about 3.6 percentage points a year more than the price index, as dividends would suggest. It
+covers all out-of-sample years. Its returns are net of fund fees.
+Still open at gate 2: horizon, threshold and the periods.
+Alternatives: the price index plus an assumed dividend yield (not needed).
+
+## 2026-12-07 No publication of Yahoo-derived data
+Decision (user): keep yfinance with incremental 10-day downloads for this non-commercial project. Publish no
+Yahoo-derived data (raw prices, returns or features). The run-from-file regime saves the user's own download to
+local parquet and reads it later. Only results are published (metrics, charts, signal history). No Hugging Face
+token is needed for now. This replaces the earlier plan to publish snapshots.
