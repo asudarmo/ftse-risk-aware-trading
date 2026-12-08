@@ -6,6 +6,7 @@ data/interim/model_metrics.csv (private). Runs are tracked in MLflow.
 """
 
 import argparse
+import os
 import time
 from pathlib import Path
 
@@ -49,6 +50,8 @@ def run(data_dir: Path, names: list[str], tracking_uri: str, experiment: str) ->
     fitting = data.training_rows(train, data.PERIODS["validation"][0])
     print(f"fitting rows {len(fitting)}, later rows {len(later)}", flush=True)
 
+    # The run link MLflow prints holds an emoji, which crashes a Windows console.
+    os.environ.setdefault("MLFLOW_SUPPRESS_PRINTING_URL_TO_STDOUT", "true")
     mlflow.set_tracking_uri(tracking_uri)
     mlflow.set_experiment(experiment)
     predictions = later[["ticker", "date"]].copy()
