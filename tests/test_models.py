@@ -78,12 +78,35 @@ def test_daily_auc_matches_sklearn():
     assert (flat == 0.5).all()
 
 
-def test_threshold_picks_the_rows_with_the_best_return_after_costs():
+def ranked_rows():
     dates = pd.Series(np.repeat(DATES[:100], 100))
-    p = np.tile(np.linspace(0, 1, 100), 100)
-    excess = np.where(p > 0.97, 0.05, -0.01)
-    threshold = evaluate.pick_threshold(dates, p, excess)
-    assert (excess[p >= threshold] == 0.05).all()
+    return dates, np.tile(np.linspace(0.01, 1, 100), 100)
+
+
+def test_threshold_widens_only_while_picks_pay_their_cost():
+    dates, p = ranked_rows()
+    excess = np.where(p > 0.9, 0.03, 0.004)  # below the top tenth a pick does not cover costs
+    assert (p >= evaluate.pick_threshold(dates, p, excess)).mean() == pytest.approx(0.10)
+
+
+def test_threshold_picks_nothing_when_no_pick_covers_costs():
+    dates, p = ranked_rows()
+    assert evaluate.pick_threshold(dates, p, np.full(len(p), 0.005)) == float("inf")
+    flat = np.full(len(p), 0.5)  # all tied: any threshold would pick everything
+    assert evaluate.pick_threshold(dates, flat, np.full(len(p), 0.05)) == float("inf")
+
+
+def test_threshold_comes_from_validation_and_is_applied_to_test(monkeypatch):
+    periods = {"validation": ("2012-01-01", "2012-12-31"), "test": ("2013-02-01", "2100-01-01")}
+    monkeypatch.setattr(data, "PERIODS", periods)
+    frame = table(stocks=40)
+    p = frame["rel_sector_20d"].rank(pct=True)
+    first = train.score(frame, p)
+    changed = frame.copy()
+    changed.loc[changed["date"] >= "2013-01-01", data.EXCESS] *= -1
+    again = train.score(changed, p)
+    assert np.isfinite(first[0]["threshold"])
+    assert first[0]["threshold"] == first[1]["threshold"] == again[1]["threshold"]
 
 
 def test_interval_is_repeatable_and_covers_the_mean():

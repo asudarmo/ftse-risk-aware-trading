@@ -15,7 +15,7 @@ import numpy as np
 import pandas as pd
 
 from ftse_trading.models import data, evaluate
-from ftse_trading.models.estimators import MODELS, Spec
+from ftse_trading.models.estimators import MODELS, SEED, Spec
 
 PRIVATE = ["private_mean_net_excess"]
 EVALUATED = ["validation", "test"]
@@ -44,6 +44,20 @@ def tune(spec: Spec, train: pd.DataFrame, years: list[int]) -> tuple[dict, float
     return spec.grid[best], float(scores[best])
 
 
+def score(later: pd.DataFrame, p: pd.Series) -> list[dict]:
+    """Metrics by period. The threshold is chosen on validation and applied unchanged to test."""
+    results, threshold = [], None
+    for period in EVALUATED:
+        rows = data.check_rows(later, *data.PERIODS[period])
+        values = p.loc[rows.index].to_numpy()
+        if threshold is None:
+            excess = rows[data.EXCESS].to_numpy(dtype=float)
+            threshold = evaluate.pick_threshold(rows["date"], values, excess)
+        metrics = evaluate.summarise(rows, values, threshold)
+        results.append({"period": period, "threshold": threshold, **metrics})
+    return results
+
+
 def run(data_dir: Path, names: list[str], tracking_uri: str, experiment: str) -> pd.DataFrame:
     train = data.load(data_dir, *data.PERIODS["train"])
     later = data.load(data_dir, data.PERIODS["validation"][0], data.PERIODS["test"][1])
@@ -61,33 +75,27 @@ def run(data_dir: Path, names: list[str], tracking_uri: str, experiment: str) ->
         params, fold_score = tune(spec, train, data.FOLD_YEARS)
         model = fit(spec, params, fitting)
         predictions[name] = predict(model, spec, later)
-        threshold = None
         with mlflow.start_run(run_name=name):
-            mlflow.log_params({**params, "features": len(spec.columns), "every": data.EVERY})
+            mlflow.log_params(
+                {
+                    **params,
+                    "features": len(spec.columns),
+                    "every": data.EVERY,
+                    "cost": evaluate.COST,
+                    "seed": SEED,
+                }
+            )
             if not np.isnan(fold_score):
                 mlflow.log_metric("fold_daily_auc", fold_score)
-            for period in EVALUATED:
-                rows = data.check_rows(later, *data.PERIODS[period])
-                p = predictions.loc[rows.index, name].to_numpy()
-                if threshold is None:  # chosen on validation, then applied unchanged to test
-                    threshold = evaluate.pick_threshold(
-                        rows["date"], p, rows[data.EXCESS].to_numpy(dtype=float)
-                    )
-                    mlflow.log_metric("threshold", threshold)
-                metrics = evaluate.summarise(rows, p, threshold)
-                results.append(
-                    {
-                        "model": name,
-                        "period": period,
-                        "params": str(params),
-                        "fold_daily_auc": fold_score,
-                        "threshold": threshold,
-                        **metrics,
-                    }
-                )
-                public = {k: v for k, v in metrics.items() if k not in PRIVATE}
+            for metrics in score(later, predictions[name]):
+                row = {"model": name, "params": str(params), "fold_daily_auc": fold_score}
+                results.append({**row, **metrics})
                 mlflow.log_metrics(
-                    {f"{period}_{k}": v for k, v in public.items() if not np.isnan(v)}
+                    {
+                        f"{metrics['period']}_{k}": v
+                        for k, v in metrics.items()
+                        if k not in [*PRIVATE, "period"] and np.isfinite(v)
+                    }
                 )
         print(f"{name}: {params}, {time.time() - started:.0f}s", flush=True)
 
@@ -105,6 +113,8 @@ def main() -> None:
     results = run(args.data_dir, args.models, args.tracking_uri, args.experiment)
     results.to_csv(args.data_dir / "model_metrics.csv", index=False)
     Path("outputs").mkdir(exist_ok=True)
+    first = ["model", "period", "params", "fold_daily_auc"]
+    results = results[first + [c for c in results.columns if c not in first]]
     results.drop(columns=PRIVATE).to_csv("outputs/model_comparison.csv", index=False)
     shown = ["model", "period", "daily_auc", "precision", "base_rate", "share_picked"]
     print(results[shown].round(4).to_string(index=False))

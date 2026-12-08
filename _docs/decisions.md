@@ -269,3 +269,13 @@ faster. Fixing the rule first stops the test period from steering the choice.
 Alternatives: folds that run into the validation years (validation would no longer be unseen when the threshold
 is chosen). Fitting on every date (slower, little extra information).
 
+## 2026-12-08 Decision threshold rule, corrected after QA
+Decision: the threshold is the one whose validation picks gain most in total after costs. Candidates keep the
+top 1%, 2%, 5%, 10%, 20% or 30% of rows and must pick something on at least a fifth of days. If none gains, the
+rule picks nothing.
+Why: the first version compared average gains, so the cost cancelled out and had no effect, against the gate 2
+decision. The change was made after the test results had been seen. It uses validation only and does not touch
+the daily AUC used to choose the model.
+Alternatives: the best average gain with a pick-nothing option (favours very few picks, which a few large moves
+can decide).
+

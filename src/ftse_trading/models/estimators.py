@@ -19,7 +19,7 @@ from ftse_trading.features import sets
 from ftse_trading.models.data import NO_MACRO
 
 SEED = 7
-ONE_SIGNAL = "rel_sector_20d"  # the strongest single stock feature in the training-period EDA
+ONE_SIGNAL = "rel_sector_20d"  # the most consistent sign by year in the training-period EDA
 
 
 class Clip(TransformerMixin, BaseEstimator):

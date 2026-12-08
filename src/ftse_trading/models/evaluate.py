@@ -55,18 +55,22 @@ def mean_auc_interval(auc: pd.Series, other: pd.Series | None = None) -> tuple:
 
 
 def pick_threshold(dates: pd.Series, p: np.ndarray, excess: np.ndarray) -> float:
-    """The probability threshold with the best average excess return after costs.
+    """The probability threshold whose picks gain most in total after costs.
 
-    Candidates keep the top 1% to 30% of rows. Call this with validation rows only.
+    Each pick earns its excess return minus the round-trip cost, so widening the picks only helps
+    while the added rows more than pay their cost. Candidates keep the top 1% to 30% of rows.
+    Returns infinity (pick nothing) if no candidate gains. Call this with validation rows only.
     """
-    days = pd.Series(dates).nunique()
-    best, threshold = -np.inf, float(np.quantile(p, 1 - PICK_SHARES[-1]))
+    dates = pd.Series(np.asarray(dates))
+    best, threshold = 0.0, float("inf")
     for share in PICK_SHARES:
         candidate = float(np.quantile(p, 1 - share))
         picked = p >= candidate
-        if pd.Series(dates)[picked].nunique() < MIN_DATE_SHARE * days:
+        if picked.mean() > PICK_SHARES[-1] + 0.01:  # tied probabilities pick far too many
             continue
-        value = float(np.mean(excess[picked]) - COST)
+        if dates[picked].nunique() < MIN_DATE_SHARE * dates.nunique():
+            continue
+        value = float(np.sum(excess[picked] - COST))
         if value > best:
             best, threshold = value, candidate
     return threshold
@@ -92,9 +96,11 @@ def summarise(rows: pd.DataFrame, p: np.ndarray, threshold: float) -> dict:
         .sum()
     )
     low, high = mean_auc_interval(auc)
-    lift_low, lift_high = block_interval(
-        daily, lambda s: s["pick_wins"] / s["picks"] - s["wins"] / s["rows"]
-    )
+    lift_low = lift_high = np.nan
+    if picked.any():
+        lift_low, lift_high = block_interval(
+            daily, lambda s: s["pick_wins"] / s["picks"] - s["wins"] / s["rows"]
+        )
     precision = float(y[picked].mean()) if picked.any() else np.nan
     return {
         "rows": len(rows),
