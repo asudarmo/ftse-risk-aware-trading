@@ -16,6 +16,7 @@ data/snapshot/*
 *.parquet
 *.duckdb
 mlruns/
+mlflow.db
 
 # Databricks
 .databricks/

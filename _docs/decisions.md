@@ -256,3 +256,16 @@ Decision (user): no Yahoo price or return values in issues, comments, commits or
 shares, tickers and dates only. QA comments that quoted values were deleted and posted again without them. Git
 history is not rewritten.
 
+## 2026-12-08 Model comparison design (set before any model was run)
+Decision: hyperparameters come from expanding-window folds inside train (checked years 2012 to 2016). A training
+row is used only if its label ends before the checked period starts. Models are fitted on every fifth trading
+date and judged on every date. Each model is fitted once on the train period and predicts validation and test.
+Selection rule: the recommendation uses validation only. The main measure is the average daily AUC (how well
+the model ranks stocks on the same day). If the gap to a simpler model is within resampling noise, the simpler
+model is preferred.
+Costs for the decision threshold: 0.5% stamp duty plus 0.1% a side for spread and commission, 0.7% a round trip.
+Why: neighbouring days share most of their 20-day label, so every fifth date loses little and runs five times
+faster. Fixing the rule first stops the test period from steering the choice.
+Alternatives: folds that run into the validation years (validation would no longer be unseen when the threshold
+is chosen). Fitting on every date (slower, little extra information).
+
