@@ -271,8 +271,8 @@ is chosen). Fitting on every date (slower, little extra information).
 
 ## 2026-12-08 Decision threshold rule, corrected after QA
 Decision: the threshold is the one whose validation picks gain most in total after costs. Candidates keep the
-top 1%, 2%, 5%, 10%, 20% or 30% of rows and must pick something on at least a fifth of days. If none gains, the
-rule picks nothing.
+top 1%, 2%, 5%, 10%, 20% or 30% of rows and must pick something on at least a fifth of days. A candidate that tied
+probabilities widen to more than 31% of rows is skipped. If none gains, the rule picks nothing.
 Why: the first version compared average gains, so the cost cancelled out and had no effect, against the gate 2
 decision. The change was made after the test results had been seen. It uses validation only and does not touch
 the daily AUC used to choose the model.
