@@ -48,3 +48,15 @@ Next: the user decides gate 2 and reviews M3. Then M4 (return models).
 Open questions: gate 2. Whether to edit or delete earlier QA comments on issues 6 and 7, which quote a few Yahoo
 prices and returns.
 
+## 2026-12-08 M4 return models
+
+Done: gate 2 recorded, M3 issues closed, QA comments with Yahoo values replaced and a rule added. Seven models
+compared with purged folds, MLflow tracking, block intervals and a threshold rule. QA passed the models and found
+that the first threshold rule ignored costs. Fixed and rerun. Predictions reproduced.
+
+Next: the user decides gate 4 and reviews M4. Then register the chosen model in Unity Catalog and start M5 (tail
+risk).
+
+Open questions: gate 4. Whether the rule against return values also covers backtest results such as annual
+growth and maximum drawdown (needed for M6 and the README).
+
