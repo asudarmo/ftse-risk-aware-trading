@@ -32,7 +32,7 @@ Things M2 must handle:
   moves of about 100× or more in CLDN.L, FRAS.L, MEGP.L, PNL.L, PPH.L and ROSE.L, and one more in BGEO.L that
   did not appear when the ticker was downloaded again. MEGP.L and ROSE.L switch to pounds for a few days and
   back.
-- **Rows before listing.** FRAS.L has placeholder prices that jump by about 40 times in its listing month. Rows
+- **Rows before listing.** FRAS.L has placeholder prices with a very large jump in its listing month. Rows
   like this look unreliable and need a rule.
 - **Index volume** is zero on many days, so volume features must not be built from the indices.
 - Zero-volume days also occur in stocks (1,814 for AV.L, mostly in its early history).

@@ -18,15 +18,15 @@ def series(closes, volume=None, dates=None):
 
 
 def test_temporary_unit_switch_is_repaired():
-    out = cleaning.check_prices(series([136.0] * 30 + [1.36] * 10 + [137.0] * 30))
-    assert out["close"].between(135, 138).all()
+    out = cleaning.check_prices(series([100.0] * 30 + [1.0] * 10 + [101.0] * 30))
+    assert out["close"].between(99, 102).all()
     assert (out["status"] == "repaired").sum() == 10
-    assert out.loc[out["status"] == "repaired", "raw_close"].eq(1.36).all()
+    assert out.loc[out["status"] == "repaired", "raw_close"].eq(1.0).all()
 
 
 def test_long_old_history_in_pounds_is_rescaled_to_the_latest_unit():
-    out = cleaning.check_prices(series([3.6] * 100 + [363.0] * 30))
-    assert out["close"].between(359, 364).all()
+    out = cleaning.check_prices(series([2.0] * 100 + [202.0] * 30))
+    assert out["close"].between(199, 203).all()
     assert (out["status"] == "repaired").sum() == 100
 
 
@@ -37,21 +37,21 @@ def test_glitch_at_the_end_does_not_rescale_history():
 
 
 def test_stretch_in_the_wrong_unit_in_the_middle():
-    out = cleaning.check_prices(series([240.0] * 30 + [24175.0] * 40 + [318.0] * 30))
-    assert out["close"].max() < 320
+    out = cleaning.check_prices(series([200.0] * 30 + [20100.0] * 40 + [300.0] * 30))
+    assert out["close"].max() <= 300
     assert (out["status"] == "repaired").sum() == 40
 
 
 def test_rows_before_a_listing_break_are_dropped():
-    out = cleaning.check_prices(series([6.5] * 30 + [281.0] * 30))
+    out = cleaning.check_prices(series([5.0] * 30 + [200.0] * 30))
     assert (out["reason"] == "before_listing_break").sum() == 30
     assert (out["status"] == "dropped").sum() == 30
 
 
 def test_100x_move_across_a_long_gap_is_a_listing_break():
-    dates = [d.date() for d in pd.bdate_range("2011-01-03", periods=30)]
-    dates += [d.date() for d in pd.bdate_range("2012-02-28", periods=30)]
-    out = cleaning.check_prices(series([13.0] * 30 + [1062.0] * 30, dates=dates))
+    dates = [d.date() for d in pd.bdate_range("2020-01-01", periods=30)]
+    dates += [d.date() for d in pd.bdate_range("2021-03-01", periods=30)]
+    out = cleaning.check_prices(series([10.0] * 30 + [800.0] * 30, dates=dates))
     assert (out["reason"] == "before_listing_break").sum() == 30
 
 

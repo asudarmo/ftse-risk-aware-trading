@@ -57,6 +57,8 @@ Confirmed in M1. Keep this section accurate.
 
 - Never commit data files. Never publish Yahoo-derived data (raw prices, returns or features), including in
   notebook outputs, issues or documents. Publish only results (metrics, charts, signal history).
+- No Yahoo price or return values in issues, comments, commits or docs, including single examples. Use row
+  counts, shares, tickers and dates only.
 - No look-ahead. Features use only information public at the close of the prediction date. Macro series are
   joined on their publication date. Train, validation and test periods are separated by a 20-trading-day gap.
 - Simulations include costs (0.5% stamp duty on purchases plus a spread and commission assumption).

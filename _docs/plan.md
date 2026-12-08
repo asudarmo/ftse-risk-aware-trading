@@ -89,13 +89,13 @@ Known data issues to handle and document:
 ### 4.1 Target and periods
 
 - Main target: the stock's forward 20-trading-day price return minus the FTSE All-Share price return, as a
-  binary flag (above zero or not). Price is compared with price (horizon and periods confirmed at gate 2).
+  binary flag (above zero or not). Price is compared with price (decided at gate 2).
 - Simulations compare total returns with a total-return benchmark, the accumulating All-Share tracker FTAL.L.
   A total-return strategy is never compared with the price index.
 - Each row is a decision point (ticker, date). Features use only what was known at that day's close. The
   label is known 20 trading days later.
 
-Proposed periods (confirmed at gate 2):
+Periods (decided at gate 2):
 
 | Set | Dates | Purpose |
 |---|---|---|
@@ -108,8 +108,12 @@ Proposed periods (confirmed at gate 2):
 | Pending | Last 20 trading days | Features but no labels yet. Scored daily for the paper portfolio, then used for monitoring |
 | Prediction | Latest close | Today's signal sheet |
 
-- Tuning uses expanding-window folds inside train and validation (train to year N, check year N+1). The test
-  period is not touched until the final evaluation.
+- Tuning uses expanding-window folds inside train and validation (train to year N, check year N+1), with the
+  same 20-trading-day gap before each checked year. The test period is not touched until the final evaluation.
+- Labels overlap, so the effective sample is the number of separate 20-day windows (151 in train). Small
+  differences in metrics are treated as noise.
+- The share of positive labels differs by period, so precision is always compared with that period's base rate.
+- Trading costs are handled by the decision-rule threshold, tuned on validation.
 - Strategies are chosen on validation and reported on test, so picking the best of four does not flatter the
   test result.
 - Known limitation: Bank Rate barely moved from 2009 to 2021, so rate features have little variation to learn

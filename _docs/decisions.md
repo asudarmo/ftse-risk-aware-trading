@@ -162,8 +162,8 @@ Status: this is a change of scope, so it needs the user's confirmation.
 Decision: gold `adj_close` and `return_1d` are built from the split-adjusted close plus the dividend.
 `price_return_1d` is kept as well. A dividend over 10% of the previous close with no matching price fall is set
 to zero.
-Why: QA found that Yahoo's adjusted close applies about 1% of most London dividends, which understated returns
-by about 3 percentage points a year. Some dividend values are also implausible.
+Why: QA found that Yahoo's adjusted close applies about 1% of most London dividends, which understated returns.
+Some dividend values are also implausible.
 Alternatives: Yahoo's adjusted close (wrong), price returns only (ignores income, which matters for banks,
 insurers and utilities).
 
@@ -185,10 +185,10 @@ Decision (user): CPG.L, IHG.L, BCG.L and MTLN.L are converted to sterling pence 
 from yfinance, using the last rate dated before the trading day. A stock whose quote currency changes within its
 history would be dropped.
 Check: none of the four shows a currency break (no jump of the size a change would cause), so all are kept.
-Why the previous day: Yahoo's daily FX value is taken at about 00:00 London on its date (median 1.4 basis points
-from the hourly value then), and a live run never stores the current day's bar. Using the previous value gives
-the backtest and the live run the same number. The median gap to the 16:00 rate is 34 basis points for GBPUSD.
-Alternatives: the same-day value (24 basis points, but not stored by a live run that evening).
+Why the previous day: Yahoo's daily FX value matches the hourly value at about 00:00 London on its date, and a
+live run never stores the current day's bar. Using the previous value gives the backtest and the live run the
+same number, at the cost of a gap to the rate at the London close.
+Alternatives: the same-day value (closer to the London close, but not stored by a live run that evening).
 
 ## 2026-12-07 Backtest availability equals live availability
 Decision (user): US yields are lagged two trading days, and the same principle applies to every macro series.
@@ -204,8 +204,8 @@ further day.
 Decision (user): the target is the stock price return minus the FTSE All-Share price return. Simulations compare
 total returns with a total-return benchmark. A total-return strategy is never compared with the price index.
 Benchmark: FTAL.L, the State Street SPDR FTSE UK All Share UCITS ETF (accumulating, in pounds, from February
-2012). It returned about 3.6 percentage points a year more than the price index, as dividends would suggest. It
-covers all out-of-sample years. Its returns are net of fund fees.
+2012). It returns more than the price index, as dividends would suggest. It covers all
+out-of-sample years. Its returns are net of fund fees.
 Still open at gate 2: horizon, threshold and the periods.
 Alternatives: the price index plus an assumed dividend yield (not needed).
 
@@ -237,4 +237,22 @@ merged in full and rows that left gold are deleted.
 Why: QA showed that anchoring on the latest close changed up to 75 feature columns through rounding.
 Alternatives: check currencies on every run (257 extra requests a day). Merge only recent rows (older repairs
 would not reach the tables).
+
+## 2026-12-08 Gate 2: horizon, label and periods
+Decision (user): 20 trading days. The label is 1 if the stock price return minus the FTSE All-Share price return
+is above zero. Train January 2005 to December 2016, validation February 2017 to December 2021, test from
+February 2022, with gaps of 20 trading days. Trading costs are handled by the decision-rule threshold, tuned on
+validation.
+Also decided:
+(a) Labels overlap, so the effective sample is the number of separate 20-day windows (151 in train). Tuning folds
+use the same 20-day gaps, and small differences in metrics are treated as noise.
+(b) The share of positive labels differs by period (52.4% train, 51.6% validation, 47.9% test), so precision is
+always compared with the base rate of its own period.
+Alternatives: a label of more than 2 points above the index (fewer positives, and the margin is a judgement
+call). A test period from February 2020 (leaves only about three years for validation).
+
+## 2026-12-08 Yahoo values in public places
+Decision (user): no Yahoo price or return values in issues, comments, commits or documents. Use row counts,
+shares, tickers and dates only. QA comments that quoted values were deleted and posted again without them. Git
+history is not rewritten.
 
