@@ -137,6 +137,18 @@ def test_targets_use_trading_dates_and_stay_empty_while_pending():
     assert out["target_beat_ftas_20d"].iloc[-21:-20].notna().all()
 
 
+def test_worst_close_uses_the_dividend_adjusted_series_over_the_next_twenty_closes():
+    frame = prices()
+    out = targets.targets(frame, ftas())
+    i = 100
+    window = frame["adj_close"].iloc[i + 1 : i + 21]
+    assert out["fwd_min_total_return_20d"][i] == pytest.approx(
+        window.min() / frame["adj_close"][i] - 1
+    )
+    assert out["fwd_min_total_return_20d"].tail(20).isna().all()
+    assert (out["fwd_min_total_return_20d"].dropna() <= out["fwd_total_return_20d"].dropna()).all()
+
+
 def test_no_label_for_a_price_on_a_day_without_an_index_level():
     index = ftas().drop(index=100)
     out = targets.targets(prices(), index)

@@ -31,6 +31,7 @@ Confirmed in M1. Keep this section accurate.
 - `uv run python -m ftse_trading.features.dictionary` - rewrite `_docs/data-dictionary.md`
 - `uv run python -m ftse_trading.models.train` - tune and compare the return models (about 20 minutes). Add
   `--tracking-uri databricks://ftse --experiment /Shared/ftse-return-models` to track in the workspace
+- `uv run python -m ftse_trading.risk.report` - fit and check the tail-risk model (about 3 minutes)
 - `databricks bundle run feature_parity --profile ftse` - compare the feature store training set with the local
   assembly
 

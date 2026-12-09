@@ -71,3 +71,14 @@ Further XGBoost work is optional and parked.
 Next: M5 tail-risk overlay, which ends at gate 5.
 
 Open questions: gate 5 (tail-risk definition).
+
+## 2026-12-09 M5 tail-risk overlay
+
+Done: gate 5 recorded (option A with refinements). New target column for the worst dividend-adjusted close.
+Frequency (logistic) and severity (gamma) models, expected loss, sizing function, calibration by decile, year
+and sector, with and without macro features, and a notebook. Without macro features is better calibrated.
+
+Next: QA of the tail-risk code, then the user reviews M5. Then M6 with the planned changes.
+
+Open questions: the Databricks targets table needs the new column (run the daily job). The sizing settings are
+chosen on validation in M6.

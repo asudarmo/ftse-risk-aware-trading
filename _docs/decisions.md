@@ -320,3 +320,36 @@ validation only, and the README says so.
 4. Low turnover: rebalance every 20 days, sell only when a stock falls well out of the top group, at most 5
    positions, because a round trip costs 0.7%.
 5. The fixed model is reported as the baseline next to walk-forward.
+
+## 2026-12-09 Gate 5: tail-risk definition
+Decision (user): option A with refinements.
+1. The loss is measured on the dividend-adjusted close (the rebuilt series), so an ex-dividend drop is not a loss.
+   Target column `fwd_min_total_return_20d`: the worst close in the next 20 trading days against today's.
+2. Event: the worst close is at least 10% below today's. Severity: gamma GLM for the excess beyond 10%, with
+   losses capped at 100%. Expected loss without a stop = P(event) x (10% + expected excess). Described in the
+   README as an excess-of-loss layer above a 10% deductible. A generalised Pareto severity is a README extension
+   and is not built.
+3. The stop-loss sits at the event threshold (-10% on the adjusted close). The frequency model is then the
+   probability of hitting the stop within 20 days, and the severity model measures the loss the stop avoids.
+   Stops trigger on closes only, never on intraday highs or lows, sell at the next close and pay the 0.7%
+   round-trip cost.
+4. The frequency model is reported two ways: calibration (actual against expected by decile, year and sector,
+   with and without macro features) and daily AUC.
+5. If test A/E is off overall but ranking holds, the walk-forward refit may recalibrate the intercept on the
+   latest year. Overall A/E is reported by period, with and without that shift.
+Sizing: weight scaled down as expected loss rises, with a cap, and an avoid rule for the top decile of expected
+loss. Settings are chosen on validation only (in M6, where the strategy runs). If time runs short, use a fixed
+severity assumption (cut order in the plan).
+Design choices: logistic regression is the frequency GLM (penalty chosen by mean log loss over the training
+folds). The GBM challenger is optional and parked with XGBoost. Severity penalty is chosen by mean gamma
+deviance over the same folds. Both use the same fitting rows (every fifth date) as the return models.
+
+## 2026-12-09 Tail-risk model: without macro features
+Decision: the tail-risk model for M6 uses the version without Bank of England and market features. Chosen on
+validation only. Log loss 0.385 against 0.395 with macro (base rate 0.408). Frequency A/E 0.93 against 1.41
+(macro under-predicts events). Daily AUC is the same within noise (0.695 and 0.699). Loss A/E is 0.99 on
+validation and 1.03 on test. On test, frequency A/E is 1.07 and the loss A/E is 1.03, so the intercept shift is
+not used (A/E 1.06 after it). The riskiest decile is over-predicted (A/E 0.79 on validation, 0.92 on test).
+Penalties sit at the low end of their grids (C 0.0001, alpha 1), so the models are heavily regularised.
+Why: the macro features did not help the tail model either, which matches the return model result.
+Alternatives: with macro plus an intercept shift on the latest year (A/E 0.97 on test, but 1.41 on validation).

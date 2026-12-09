@@ -35,6 +35,8 @@ The test-period results are also reported using only the companies that were mem
   again in the tail-risk model.
 - XGBoost looked best in the tuning folds and worst on test, a sign of overfitting to the training era with a
   weak signal.
+- The tail-risk model (a 10% fall within 20 days, which is also the stop-loss level) ranks stocks well, with
+  a daily AUC of about 0.7. It is better calibrated without the macro features, so they are left out.
 - Test results were viewed before some M6 design changes were made (rank features, macro changes, walk-forward
   refits, low-turnover rules). Every variant is chosen on validation only.
 

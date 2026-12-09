@@ -15,7 +15,8 @@ FOLD_YEARS = [2012, 2013, 2014, 2015, 2016]  # expanding-window checks inside tr
 EVERY = 5  # fit on every fifth trading date, because neighbouring 20-day labels overlap
 TARGET = "target_beat_ftas_20d"
 EXCESS = "fwd_excess_return_20d"
-COLUMNS = ["ticker", "date", TARGET, EXCESS, "label_end_date", *sets.FEATURES]
+WORST = "fwd_min_total_return_20d"  # for the tail-risk model
+COLUMNS = ["ticker", "date", TARGET, EXCESS, WORST, "label_end_date", *sets.FEATURES]
 
 MACRO_FEATURES = [
     *macro.NUMERIC,

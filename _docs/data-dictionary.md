@@ -24,6 +24,7 @@ before the date.
 |---|---|
 | `fwd_price_return_20d` | Price return over the next 20 trading days |
 | `fwd_total_return_20d` | Total return over the next 20 trading days, for simulations |
+| `fwd_min_total_return_20d` | Worst dividend-adjusted close over the next 20 trading days against today's, for tail risk |
 | `ftas_fwd_return_20d` | FTSE All-Share price return over the same days |
 | `label_end_date` | Trading day on which the label becomes known |
 
