@@ -80,5 +80,5 @@ and sector, with and without macro features, and a notebook. Without macro featu
 
 Next: QA of the tail-risk code, then the user reviews M5. Then M6 with the planned changes.
 
-Open questions: the Databricks targets table needs the new column (run the daily job). The sizing settings are
+Open questions: none on Databricks (the daily job rebuilt the targets table with the new column). The sizing settings are
 chosen on validation in M6.
