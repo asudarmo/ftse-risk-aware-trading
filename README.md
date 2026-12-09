@@ -26,4 +26,16 @@ has two effects.
 
 The test-period results are also reported using only the companies that were members in January 2022.
 
+## Findings so far
+
+- The return signal is weak. No model clearly beats a one-signal baseline (relative 20-day return within the
+  sector) on validation, so the baseline is the model for threshold strategies. The random forest, the course
+  model, is used for top-k strategies.
+- Bank of England features did not improve the return model (XGBoost with and without them). They are tested
+  again in the tail-risk model.
+- XGBoost looked best in the tuning folds and worst on test, a sign of overfitting to the training era with a
+  weak signal.
+- Test results were viewed before some M6 design changes were made (rank features, macro changes, walk-forward
+  refits, low-turnover rules). Every variant is chosen on validation only.
+
 The full README (problem, data, method, results, how to reproduce) will be written in M8.

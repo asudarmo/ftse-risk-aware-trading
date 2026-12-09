@@ -279,3 +279,44 @@ the daily AUC used to choose the model.
 Alternatives: the best average gain with a pick-nothing option (favours very few picks, which a few large moves
 can decide).
 
+
+## 2026-12-09 Gate 4: return model
+Decision (user, applying the preset rule): a paired block bootstrap of the daily AUC difference on validation only
+(blocks of 20 trading days). Random forest minus one-signal baseline 0.0144 (interval -0.0015 to 0.0298). Logistic
+minus one-signal 0.0103 (-0.0016 to 0.0225). Random forest minus logistic 0.0041 (-0.0104 to 0.0187). Every
+interval includes zero, so no model clearly beats the one-signal baseline and the simpler model is chosen:
+**B, the one-signal baseline (relative 20-day return within the sector)**.
+Why logistic regression (A) was not chosen: its test interval includes 0.5 and its test log loss is worse than
+the base rate, so its probabilities are overconfident. Overriding the preset rule after seeing test results
+would also let the test period steer the choice.
+Two predictions go into M6: the gate 4 choice for threshold strategies, and the random forest (the course model)
+for top-k strategies, which use ranks and need no threshold.
+Diagnostic (time-boxed, `outputs/model_diagnostics.csv`): mean daily AUC on training / tuning folds / validation /
+test. One-signal .513 / n.a. / .509 / .509. Logistic .547 / .524 / .519 / .504. Random forest .614 / .522 /
+.523 / .512. XGBoost .674 / .529 / .520 / .500. XGBoost without macro .655 / .532 / .516 / .504. A heavily
+regularised XGBoost (depth 3, 1,200 trees at learning rate 0.01, tuned on the folds only) .596 / .526 / .518 /
+.509. Training AUC far above validation shows overfitting to the training era. Regularising narrowed the gap and
+changed no conclusion. Further XGBoost work is optional and parked (user, 9 Dec).
+Findings for the README: Bank of England features did not improve the return model (XGBoost with and without
+macro). XGBoost looked best in the tuning folds and worst on test, a sign of overfitting to the training era
+with a weak signal. The macro features are tested again in the M5 tail-risk model.
+Tuning check: each fold fits the whole pipeline (clip limits, imputer, scaler, model) on that fold's training
+rows only, because `tune` builds a fresh pipeline for every fit.
+
+## 2026-12-09 Publication rule and outside comments
+Decision (user): allowed are aggregated results (CAGR, Sharpe ratio, maximum drawdown, hit rate, precision,
+turnover), growth charts of strategy and benchmark, summary tables by year, sector or regime, and signal history
+(date, ticker, probability, action). Not allowed are files of daily prices or returns for any security or index,
+benchmark daily values as data, feature tables, and realised returns per stock in the signal history.
+Only comments by asudarmo are input. A comment on #13 from another account (an advert) is ignored.
+
+## 2026-12-09 Planned changes for M6 (test results had been seen)
+Decision (user): these changes were chosen after the test results of M4 were viewed. Every variant is chosen on
+validation only, and the README says so.
+1. Daily cross-sectional percentile ranks of the stock features (rank within each date), next to the raw ones.
+2. Macro levels replaced by 3 and 6 month changes and the position within the trailing 3-year range.
+3. Walk-forward backtest: refit yearly on data up to that year (label end before the test start) and predict the
+   next year. Expanding and 8-year rolling windows are compared on validation years only.
+4. Low turnover: rebalance every 20 days, sell only when a stock falls well out of the top group, at most 5
+   positions, because a round trip costs 0.7%.
+5. The fixed model is reported as the baseline next to walk-forward.

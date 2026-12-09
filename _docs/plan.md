@@ -266,3 +266,9 @@ Risks:
 - Intraday data, options and other asset classes
 - A custom web app (stretch only)
 - Investment advice
+
+## 9. Updates after M4 (9 Dec)
+
+- Gate 4 decided: the one-signal baseline for threshold strategies and the random forest for top-k strategies.
+- M6 changes (rank features, macro changes, walk-forward, low-turnover rules): see `_docs/decisions.md`.
+- Optional, parked: more XGBoost tuning, only if time remains after M8 drafts.

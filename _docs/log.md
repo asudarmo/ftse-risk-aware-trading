@@ -60,3 +60,14 @@ risk).
 Open questions: gate 4. Whether the rule against return values also covers backtest results such as annual
 growth and maximum drawdown (needed for M6 and the README).
 
+
+## 2026-12-09 Gate 4 and M5 start
+
+Done: gate 4 applied by the preset rule with a paired block bootstrap (all intervals include zero, so the
+one-signal baseline wins). Diagnostics of training against fold, validation and test AUC, with a regularised
+XGBoost that changed nothing. Publication rule and outside-comment rule added to AGENTS.md. M6 changes recorded.
+Further XGBoost work is optional and parked.
+
+Next: M5 tail-risk overlay, which ends at gate 5.
+
+Open questions: gate 5 (tail-risk definition).
