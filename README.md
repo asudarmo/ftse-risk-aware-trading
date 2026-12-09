@@ -44,6 +44,9 @@ The test-period results are also reported using only the companies that were mem
 - The best strategy on validation (random forest, refitted yearly, with a stop, size cuts and a rate-regime
   filter) kept a smaller drawdown but lagged the total-return benchmark on test. With only January 2022 members
   its test CAGR fell to about zero.
+- Turnover counts buys plus sells against average equity, so a full replacement of the portfolio every month is
+  24 times a year. 154 of the 350 January 2022 members have no prices in our data (delisted, merged or renamed),
+  so the members rerun still flatters the results.
 - Test results were viewed before some M6 design changes were made (rank features, macro changes, walk-forward
   refits, low-turnover rules). Every variant is chosen on validation only.
 
