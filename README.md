@@ -37,6 +37,13 @@ The test-period results are also reported using only the companies that were mem
   weak signal.
 - The tail-risk model (a 10% fall within 20 days, which is also the stop-loss level) ranks stocks well, with
   a daily AUC of about 0.7. It is better calibrated without the macro features, so they are left out.
+- The full tail-risk model adds a small steady gain over volatility alone. Daily AUC on validation is 0.695
+  against 0.650 for 20-day volatility (a gain of 0.046) and 0.682 for 60-day volatility (a gain of 0.013). Most of
+  the ranking comes from volatility.
+- Test A/E of 1.07 means slightly more large losses than expected, which is consistent with survivorship bias.
+- The best strategy on validation (random forest, refitted yearly, with a stop, size cuts and a rate-regime
+  filter) kept a smaller drawdown but lagged the total-return benchmark on test. With only January 2022 members
+  its test CAGR fell to about zero.
 - Test results were viewed before some M6 design changes were made (rank features, macro changes, walk-forward
   refits, low-turnover rules). Every variant is chosen on validation only.
 

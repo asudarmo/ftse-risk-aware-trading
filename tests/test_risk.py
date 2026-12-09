@@ -54,8 +54,8 @@ def test_intercept_shift_matches_the_target_share_and_keeps_order():
 
 def test_weights_fall_with_expected_loss_and_avoid_the_top():
     expected = np.array([0.005, 0.02, 0.04, 0.08])
-    w = sizing.weights(expected, target_loss=0.02, cap=1.0, avoid_above=0.06)
-    assert w.tolist() == pytest.approx([1.0, 1.0, 0.5, 0.0])
+    w = sizing.weights(expected, target_loss=0.02, cap=0.2, avoid_above=0.06)
+    assert w.tolist() == pytest.approx([0.2, 0.2, 0.1, 0.0])
 
 
 def test_recalibration_uses_the_previous_year_and_only_known_labels():
@@ -88,10 +88,9 @@ def test_summary_and_calibration_ratios_are_one_for_a_perfect_model():
             "event": event,
             "loss": event * 0.15,
             "excess": np.where(event == 1, 0.05, np.nan),
-            **{c: 0.0 for c in report.SECTOR_COLUMNS},
+            "sector": "banks",
         }
     )
-    rows["sector_banks"] = 1.0
     expected = p * 0.15
     out = report.summarise(rows, p, expected, base=float(event.mean()))
     assert out["ae_frequency"] == pytest.approx(1.0, abs=0.05)

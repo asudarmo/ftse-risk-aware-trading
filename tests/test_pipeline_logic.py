@@ -275,3 +275,14 @@ def test_unsupported_or_changing_currency_is_dropped():
 def test_changed_quote_currency_is_reported():
     members = pd.DataFrame({"ticker": ["A.L", "B.L"], "currency": ["GBp", "USD"]})
     assert universe.changed_currencies(members, {"A.L": "USD", "B.L": "USD"}.get) == {"A.L": "USD"}
+
+
+def test_old_member_tables_are_parsed_with_epic_or_ticker_columns():
+    from ftse_trading.data import members
+
+    rows = "".join(f"<tr><td>Firm {i}</td><td>AB{i}.</td></tr>" for i in range(5))
+    html = f"<table><tr><th>Company</th><th>EPIC</th></tr>{rows}</table>"
+    out = members.parse_members(html, "FTSE 100", size=5)
+    assert out["ticker"].tolist() == [f"AB{i}.L" for i in range(5)]
+    html = html.replace("EPIC", "Ticker[3]")
+    assert len(members.parse_members(html, "FTSE 250", size=5)) == 5

@@ -82,3 +82,13 @@ Next: QA of the tail-risk code, then the user reviews M5. Then M6 with the plann
 
 Open questions: none on Databricks (the daily job rebuilt the targets table with the new column). The sizing settings are
 chosen on validation in M6.
+
+## 2026-12-09 M6 simulation
+
+Done: M5 accepted. Rank and macro-change variants, walk-forward and fixed predictions, tail baseline and macro
+retest, sim1 to sim4 with an exact simulation, January 2022 members rerun, deep dive and notebook. All choices
+were made on validation.
+
+Next: QA of the simulation and look-ahead, then gate 6 (best strategy and benchmark). Then M7.
+
+Open questions: gate 6. Turnover stays high. Whether to widen the hold rank grid.

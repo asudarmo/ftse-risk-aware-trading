@@ -32,6 +32,11 @@ Confirmed in M1. Keep this section accurate.
 - `uv run python -m ftse_trading.models.train` - tune and compare the return models (about 20 minutes). Add
   `--tracking-uri databricks://ftse --experiment /Shared/ftse-return-models` to track in the workspace
 - `uv run python -m ftse_trading.risk.report` - fit and check the tail-risk model (about 3 minutes)
+- `uv run python -m ftse_trading.data.members` - January 2022 FTSE 100 and 250 members from Wikipedia revisions
+- `uv run python -m ftse_trading.models.walkforward` - choose variants and windows on validation, write fixed and
+  walk-forward predictions (about 40 minutes)
+- `uv run python -m ftse_trading.simulation.run` then `uv run python -m ftse_trading.simulation.deepdive` -
+  strategies sim1 to sim4, comparison, growth chart and deep dive (about 5 minutes)
 - `databricks bundle run feature_parity --profile ftse` - compare the feature store training set with the local
   assembly
 

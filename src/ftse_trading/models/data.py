@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from ftse_trading.features import build, macro, sets
+from ftse_trading.features import build, macro, sets, variants
 
 PERIODS = {
     "train": ("2005-01-01", "2016-12-31"),
@@ -16,7 +16,8 @@ EVERY = 5  # fit on every fifth trading date, because neighbouring 20-day labels
 TARGET = "target_beat_ftas_20d"
 EXCESS = "fwd_excess_return_20d"
 WORST = "fwd_min_total_return_20d"  # for the tail-risk model
-COLUMNS = ["ticker", "date", TARGET, EXCESS, WORST, "label_end_date", *sets.FEATURES]
+LABELS = ["ticker", "date", TARGET, EXCESS, WORST, "label_end_date"]
+COLUMNS = [*LABELS, *sets.FEATURES]
 
 MACRO_FEATURES = [
     *macro.NUMERIC,
@@ -27,11 +28,22 @@ MACRO_FEATURES = [
 NO_MACRO = [c for c in sets.FEATURES if c not in set(MACRO_FEATURES)]
 
 
-def load(data_dir: Path, start: str, end: str) -> pd.DataFrame:
-    """Assembled features and labels from the saved parquet, one calendar year at a time."""
-    macro_rows = pd.read_parquet(data_dir / "features_macro.parquet")
+def load(
+    data_dir: Path,
+    start: str,
+    end: str,
+    extra: list[str] | None = None,
+    only_dates: set | None = None,
+) -> pd.DataFrame:
+    """Assembled features and labels from the saved parquet, one calendar year at a time.
+
+    `extra` names variant columns (ranks or macro changes) to keep as well. `only_dates` keeps only
+    rows on those dates (after ranking, so ranks use every stock of the day).
+    """
+    macro_rows = variants.macro_changes(pd.read_parquet(data_dir / "features_macro.parquet"))
     labels = pd.read_parquet(data_dir / "targets.parquet")
     first, last = pd.Timestamp(start), min(pd.Timestamp(end), pd.Timestamp("2035-12-31"))
+    keep = list(dict.fromkeys([*COLUMNS, *(extra or [])]))
     parts = []
     for year in range(first.year, last.year + 1):
         low = max(first, pd.Timestamp(year, 1, 1)).date()
@@ -43,7 +55,13 @@ def load(data_dir: Path, start: str, end: str) -> pd.DataFrame:
         if rows.empty:
             continue
         joined = build.assemble(rows, macro_rows, labels[labels["ticker"].isin(rows["ticker"])])
-        parts.append(joined[COLUMNS].astype(dict.fromkeys(sets.FEATURES, "float32")))
+        if any(c.startswith("rk_") for c in extra or []):
+            joined = variants.add_ranks(joined)
+        if only_dates is not None:
+            joined = joined[joined["date"].isin(only_dates)]
+        part = joined[keep]
+        parts.append(part.astype(dict.fromkeys([c for c in keep if c not in LABELS], "float32")))
+        del joined, part
     out = pd.concat(parts, ignore_index=True)
     out["date"] = pd.to_datetime(out["date"])
     out["label_end_date"] = pd.to_datetime(out["label_end_date"])

@@ -353,3 +353,51 @@ not used (A/E 1.06 after it, and 0.93 to 0.99 on validation). The riskiest decil
 Penalties sit at the low end of their grids (C 0.0001, alpha 1), so the models are heavily regularised.
 Why: the macro features did not help the tail model either, which matches the return model result.
 Alternatives: with macro plus an intercept shift on the latest year (A/E 0.97 on test and 1.00 on validation after the shift, but 1.14 and 1.41 before it).
+
+## 2026-12-09 Tail-risk baseline and macro retest (M6, chosen on validation)
+Decision: the tail-risk model stays without macro features. The full frequency model is compared with one-feature
+logistic models on 20-day and 60-day realised volatility (`outputs/tail_risk_summary.csv`).
+Validation daily AUC: full model 0.695, volatility 20 days 0.650, volatility 60 days 0.682. The full model adds
+0.046 over the 20-day measure (interval 0.037 to 0.055) and 0.013 over the 60-day measure (0.007 to 0.020). Log
+loss 0.386 against 0.397 for both. Test: adds 0.039 and 0.020. So most of the ranking comes from volatility, and
+the other features add a small, steady amount.
+Macro retest with the 3 and 6 month changes and 3-year range position (replacing the levels): validation daily AUC
+gain over the version without macro 0.004 (interval 0.003 to 0.006), log loss 0.385 against 0.386, A/E 0.91 against
+0.93. That is not a clear gain, so the no-macro version stays. Penalties were not retuned (fixed at the M5 values),
+and the training rows use every fifth date of the whole calendar, so the numbers differ slightly from M5.
+Test A/E of 1.07 means slightly more large losses than expected, which is consistent with survivorship bias.
+
+## 2026-12-09 M6 variants and walk-forward (chosen on validation only)
+Decision: keep the raw features and an expanding window. Random forest validation daily AUC (fitted once on train):
+raw 0.523, ranks 0.523 (gain -0.001, interval -0.010 to 0.009), ranks with macro changes 0.517 (gain -0.006,
+interval -0.024 to 0.010). Expanding against 8-year rolling windows (refit yearly, validation years): 0.524 against
+0.518 (rolling minus expanding -0.006, interval -0.013 to 0.001). No variant clearly beat raw and rolling did not
+beat expanding, so the simpler options stay. Test results had been seen in M4 before these variants were added.
+The random forest keeps the M4 settings (depth 5, leaf 200) and the tail model keeps the M5 penalties, so
+nothing was retuned per variant.
+
+## 2026-12-09 M6 strategies and simulation design
+Decision: day-by-day simulation of closes (dividend-adjusted, so dividends are reinvested). Signals at a close are
+traded at the next close. A purchase costs 0.6% (0.5% stamp duty plus 0.1%), a sale 0.1%. At most 5 positions,
+decisions every 20 trading days, a holding is sold only when its rank falls below a hold rank (5, 10, 20 or 40,
+chosen on validation). Stops look at closes only (10% below the purchase close) and sell at the next close.
+Cash earns nothing. The benchmark is the total-return tracker FTAL.L.
+- sim1: top 5 by the return model, equal weights.
+- sim2: sim1 with a probability threshold, chosen on validation by the gate 2 rule (it can pick nothing).
+- sim3: sim1 with the stop, no stock in the daily top decile of expected loss, and weight = 20% while expected
+  loss is at most a target (1%, 2% or 4%, chosen on validation), then falling in proportion.
+- sim4: sim3 that cuts new positions to 0% or 50% of the normal size while Bank Rate is rising (chosen on validation).
+Each strategy runs for the one-signal baseline and the random forest, fixed and walk-forward. Settings are chosen by
+validation Sharpe ratio (no risk-free rate). The best strategy on validation is reported on test.
+Survivorship rerun: January 2022 members come from the Wikipedia revisions of the FTSE 100 and FTSE 250 pages on 31
+Jan 2022 (350 members). 196 are in our data. Delisted members have no prices and cannot be added back.
+Known limits: the stop and the avoid rule use the tail model fitted without macro features. Hold ranks are
+limited to 5 to 40. Turnover stays high (6 to 24 times a year, buys and sells counted) because the signals change
+each month.
+
+## 2026-12-09 M6 results (validation choice, test report)
+Best on validation by Sharpe ratio: random forest, walk-forward, sim4. Validation CAGR 6.6%, Sharpe 0.85, maximum
+drawdown -11.7%, invested 40% of days. Benchmark FTAL.L: CAGR 5.2%, Sharpe 0.39, maximum drawdown -35.3%.
+Test: strategy CAGR 5.2%, Sharpe 0.63, maximum drawdown -10.8%, invested 37%. Benchmark CAGR 10.7%, Sharpe 0.87,
+maximum drawdown -13.2%. January 2022 members only: strategy CAGR 0.1%, Sharpe 0.05. The strategy kept a smaller
+drawdown but lagged the benchmark on test. Test CAGR falls with January 2022 members only for 12 of 16 strategies.

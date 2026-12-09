@@ -1,0 +1,76 @@
+period,strategy,sector,trades,hit_rate,mean_net_return_per_trade
+validation,sim4,Banks,7,0.7142857142857143,0.016760946925226672
+validation,sim4,Basic Resources,1,1.0,0.2800480354865029
+validation,sim4,Chemicals,1,1.0,0.06383019970292558
+validation,sim4,Construction and Materials,4,0.25,-0.04002118500853863
+validation,sim4,Consumer Products and Services,11,0.7272727272727273,0.19921425354200026
+validation,sim4,Energy,4,0.5,0.06764630103040772
+validation,sim4,Financial Services,13,0.46153846153846156,-0.03366155755515564
+validation,sim4,"Food, Beverage and Tobacco",5,0.6,0.01960974372152815
+validation,sim4,Health Care,3,0.3333333333333333,0.007085604470992009
+validation,sim4,Industrial Goods and Services,56,0.5535714285714286,0.0036955367073196626
+validation,sim4,Insurance,2,1.0,0.08833127475556934
+validation,sim4,Media,6,0.6666666666666666,4.062182292343305e-05
+validation,sim4,"Personal Care, Drug and Grocery Stores",8,0.625,0.011258498683133375
+validation,sim4,Real Estate,9,0.6666666666666666,-0.010229681400957837
+validation,sim4,Retail,8,0.5,0.16641754490467586
+validation,sim4,Technology,8,0.5,0.001614576526685299
+validation,sim4,Telecommunications,5,0.4,0.02467060261826799
+validation,sim4,Travel and Leisure,4,0.5,-0.07144496312909415
+validation,sim4,Utilities,4,0.5,-0.025988510611689858
+test,sim4,Banks,9,0.4444444444444444,0.024460531052757153
+test,sim4,Basic Resources,1,1.0,0.03702689943051163
+test,sim4,Construction and Materials,8,0.5,0.0471577946240041
+test,sim4,Consumer Products and Services,4,0.25,-0.07085241040259355
+test,sim4,Energy,2,0.0,-0.12237773274526814
+test,sim4,Financial Services,25,0.6,0.052101692203650886
+test,sim4,"Food, Beverage and Tobacco",13,0.6923076923076923,0.03297590842233403
+test,sim4,Health Care,1,0.0,-0.05891665705860272
+test,sim4,Industrial Goods and Services,15,0.6666666666666666,0.029159344618005446
+test,sim4,Insurance,2,1.0,0.03941351786489533
+test,sim4,Media,2,0.0,-0.0726809080262783
+test,sim4,"Personal Care, Drug and Grocery Stores",4,0.75,0.02754147308714952
+test,sim4,Real Estate,3,0.0,-0.034684313155173396
+test,sim4,Retail,5,0.6,0.03068558056516275
+test,sim4,Technology,4,0.75,0.03924105953174953
+test,sim4,Telecommunications,2,1.0,0.13965836759153816
+test,sim4,Travel and Leisure,8,0.125,-0.015391262720256857
+test,sim4,Utilities,3,0.0,-0.07901523556393548
+validation,sim3,Banks,7,0.7142857142857143,0.016760946925226623
+validation,sim3,Basic Resources,2,1.0,0.1547363883791757
+validation,sim3,Chemicals,1,0.0,-0.12249034374786938
+validation,sim3,Construction and Materials,4,0.25,-0.04002118500853866
+validation,sim3,Consumer Products and Services,15,0.6,0.15790617716848945
+validation,sim3,Energy,4,0.5,0.06764630103040775
+validation,sim3,Financial Services,15,0.4,-0.044869494729787775
+validation,sim3,"Food, Beverage and Tobacco",6,0.5,0.019263274529996748
+validation,sim3,Health Care,9,0.5555555555555556,0.025019693515452794
+validation,sim3,Industrial Goods and Services,60,0.5666666666666667,0.006627554756003795
+validation,sim3,Insurance,3,1.0,0.0844903620156751
+validation,sim3,Media,7,0.5714285714285714,-0.002055679241491478
+validation,sim3,"Personal Care, Drug and Grocery Stores",8,0.625,0.014504204841187363
+validation,sim3,Real Estate,8,0.625,-0.015218686337234
+validation,sim3,Retail,10,0.6,0.14123745008286423
+validation,sim3,Technology,10,0.6,0.021230599023108965
+validation,sim3,Telecommunications,5,0.2,-0.007377087150363249
+validation,sim3,Travel and Leisure,5,0.6,-0.052413750415882164
+validation,sim3,Utilities,4,0.5,-0.025988510611689802
+test,sim3,Banks,15,0.5333333333333333,0.014709852282954057
+test,sim3,Basic Resources,4,0.75,0.017935227660760278
+test,sim3,Chemicals,1,1.0,0.020219734226221364
+test,sim3,Construction and Materials,13,0.5384615384615384,0.03973671728437696
+test,sim3,Consumer Products and Services,7,0.42857142857142855,-0.030187134179538475
+test,sim3,Energy,2,0.0,-0.12237773274526814
+test,sim3,Financial Services,31,0.6451612903225806,0.06578721745441797
+test,sim3,"Food, Beverage and Tobacco",19,0.5789473684210527,0.02131456802461208
+test,sim3,Health Care,1,0.0,-0.058916657058602606
+test,sim3,Industrial Goods and Services,25,0.72,0.04138084797772308
+test,sim3,Insurance,3,1.0,0.03161316886962484
+test,sim3,Media,2,0.0,-0.07268090802627836
+test,sim3,"Personal Care, Drug and Grocery Stores",7,0.5714285714285714,-0.0007976970180850593
+test,sim3,Real Estate,6,0.0,-0.08223023740301588
+test,sim3,Retail,8,0.625,0.014808304439140232
+test,sim3,Technology,7,0.5714285714285714,0.0092660008090988
+test,sim3,Telecommunications,5,0.6,0.008929882718890858
+test,sim3,Travel and Leisure,12,0.4166666666666667,-0.0014256745159711333
+test,sim3,Utilities,7,0.2857142857142857,-0.04278577293474576
