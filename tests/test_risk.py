@@ -56,3 +56,46 @@ def test_weights_fall_with_expected_loss_and_avoid_the_top():
     expected = np.array([0.005, 0.02, 0.04, 0.08])
     w = sizing.weights(expected, target_loss=0.02, cap=1.0, avoid_above=0.06)
     assert w.tolist() == pytest.approx([1.0, 1.0, 0.5, 0.0])
+
+
+def test_recalibration_uses_the_previous_year_and_only_known_labels():
+    from ftse_trading.risk import report
+
+    dates = pd.to_datetime(["2020-06-01"] * 50 + ["2021-06-01"] * 50)
+    rows = pd.DataFrame(
+        {
+            "date": dates,
+            "label_end_date": dates + pd.Timedelta(days=30),
+            data.WORST: np.r_[np.full(40, -0.02), np.full(10, -0.2), np.full(100 - 50, -0.02)],
+        }
+    )
+    p = np.full(100, 0.5)
+    out = report.recalibrated(rows, p, "2020-01-01", "2021-12-31")
+    assert (out[:50] == 0.5).all()  # no earlier year, so unchanged
+    assert out[50:].mean() == pytest.approx(0.2, abs=1e-3)  # 10 of 50 events in 2020
+
+
+def test_summary_and_calibration_ratios_are_one_for_a_perfect_model():
+    from ftse_trading.risk import report
+
+    rng = np.random.default_rng(5)
+    n = 4000
+    p = rng.uniform(0.05, 0.4, n)
+    event = (rng.random(n) < p).astype(int)
+    rows = pd.DataFrame(
+        {
+            "date": pd.to_datetime("2020-01-01") + pd.to_timedelta(np.arange(n) // 20, unit="D"),
+            "event": event,
+            "loss": event * 0.15,
+            "excess": np.where(event == 1, 0.05, np.nan),
+            **{c: 0.0 for c in report.SECTOR_COLUMNS},
+        }
+    )
+    rows["sector_banks"] = 1.0
+    expected = p * 0.15
+    out = report.summarise(rows, p, expected, base=float(event.mean()))
+    assert out["ae_frequency"] == pytest.approx(1.0, abs=0.05)
+    assert out["ae_loss"] == pytest.approx(1.0, abs=0.08)
+    table = report.calibration(rows, p, expected)
+    assert set(table["by"]) == {"decile", "year", "sector"}
+    assert len(table[table["by"] == "decile"]) == 10

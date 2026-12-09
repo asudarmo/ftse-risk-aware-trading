@@ -75,7 +75,8 @@ def calibration(rows: pd.DataFrame, p: np.ndarray, expected: np.ndarray) -> pd.D
 def recalibrated(later: pd.DataFrame, p: np.ndarray, start: str, end: str) -> np.ndarray:
     """Probabilities for [start, end] with the intercept shifted on the year before each year.
 
-    The shift uses only rows whose labels ended before the year began.
+    The shift uses only rows whose labels ended before the year began. The first year has no earlier
+    predictions outside the fitting rows, so it keeps its probabilities.
     """
     out = p.copy()
     dates = later["date"]
@@ -112,7 +113,7 @@ def main() -> None:
         predictions[f"probability_{name}"] = p
         predictions[f"expected_loss_{name}"] = expected
         print(f"{name}: C={C}, alpha={alpha}", flush=True)
-        shifted = recalibrated(later, p, *data.PERIODS["test"])
+        shifted = recalibrated(later, p, data.PERIODS["validation"][0], data.PERIODS["test"][1])
         for period, (start, end) in data.PERIODS.items():
             if period == "train":
                 continue
@@ -121,8 +122,9 @@ def main() -> None:
             at = later.index.get_indexer(rows.index)
             row = {"variant": name, "period": period, "C": C, "alpha": alpha}
             row.update(summarise(rows, p[at], expected[at], base))
-            if period == "test":
-                row["ae_frequency_recalibrated"] = ratio(rows["event"].mean(), shifted[at].mean())
+            layer = expected[at] * shifted[at] / np.maximum(p[at], 1e-12)
+            row["ae_frequency_recalibrated"] = ratio(rows["event"].mean(), shifted[at].mean())
+            row["ae_loss_recalibrated"] = ratio(rows["loss"].mean(), layer.mean())
             summary.append(row)
             table = calibration(rows, p[at], expected[at])
             table.insert(0, "period", period)

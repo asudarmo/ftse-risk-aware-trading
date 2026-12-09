@@ -349,7 +349,7 @@ Decision: the tail-risk model for M6 uses the version without Bank of England an
 validation only. Log loss 0.385 against 0.395 with macro (base rate 0.408). Frequency A/E 0.93 against 1.41
 (macro under-predicts events). Daily AUC is the same within noise (0.695 and 0.699). Loss A/E is 0.99 on
 validation and 1.03 on test. On test, frequency A/E is 1.07 and the loss A/E is 1.03, so the intercept shift is
-not used (A/E 1.06 after it). The riskiest decile is over-predicted (A/E 0.79 on validation, 0.92 on test).
+not used (A/E 1.06 after it, and 0.93 to 0.99 on validation). The riskiest decile is over-predicted (A/E 0.79 on validation, 0.92 on test).
 Penalties sit at the low end of their grids (C 0.0001, alpha 1), so the models are heavily regularised.
 Why: the macro features did not help the tail model either, which matches the return model result.
-Alternatives: with macro plus an intercept shift on the latest year (A/E 0.97 on test, but 1.41 on validation).
+Alternatives: with macro plus an intercept shift on the latest year (A/E 0.97 on test and 1.00 on validation after the shift, but 1.14 and 1.41 before it).
