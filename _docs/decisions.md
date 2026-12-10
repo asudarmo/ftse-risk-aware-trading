@@ -401,3 +401,18 @@ drawdown -11.7%, invested 40% of days. Benchmark FTAL.L: CAGR 5.2%, Sharpe 0.39,
 Test: strategy CAGR 5.2%, Sharpe 0.63, maximum drawdown -10.8%, invested 37%. Benchmark CAGR 10.7%, Sharpe 0.87,
 maximum drawdown -13.2%. January 2022 members only: strategy CAGR 0.1%, Sharpe 0.05. The strategy kept a smaller
 drawdown but lagged the benchmark on test. Test CAGR falls with January 2022 members only for 12 of 16 strategies.
+
+## 2026-12-10 Gate 6: the chosen strategy and its benchmark
+Decision (user): option A. The validation winner (random forest, walk-forward, sim4) is the chosen strategy,
+reported plainly: smaller drawdown than FTAL.L but a lower CAGR and a lower Sharpe ratio on test. The README does
+not claim the exceptional-profitability point. It shows one table of all 16 strategies (validation rank, test
+CAGR, Sharpe ratio and maximum drawdown, chosen strategy marked) and notes that the best test strategy ranked fifth
+on validation, so rankings are unstable with a signal this weak.
+README headline: on January 2022 members only (196 of 350 with prices), the chosen strategy's test CAGR falls to
+about zero and 12 of 16 strategies fall, so most of the apparent return came from survivorship bias. The benchmark
+is not affected. The true effect may be larger.
+Checks: (1) average exposure of the chosen strategy is 40% on validation and 37% on test. FTAL.L at the same
+exposure (rest in cash) has a test CAGR of 4.0%, Sharpe ratio 0.87 and maximum drawdown -5.0%. On validation the
+strategy beat it on all three. (2) The January 2022 rerun uses only tickers in the gate 1 universe (no fund
+tickers), so funds are excluded like the main run. Of the 154 members without prices, 54 are funds on today's pages
+and 100 are no longer in the indices. So the missing companies that matter are about 100, not 154.

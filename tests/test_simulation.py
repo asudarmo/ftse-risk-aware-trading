@@ -81,3 +81,11 @@ def test_measures_on_a_known_curve():
     out = metrics.measures(equity)
     assert out["max_drawdown"] == pytest.approx(0.99 / 1.1 - 1)
     assert out["total_growth"] == pytest.approx(1.2)
+
+
+def test_exposure_matched_benchmark_scales_daily_returns():
+    from ftse_trading.simulation import deepdive
+
+    bench = pd.Series([1.0, 1.1, 1.21], index=DAYS[:3])
+    out = deepdive.exposure_matched(bench, 0.5)
+    assert out.tolist() == pytest.approx([1.0, 1.05, 1.05 * 1.05])

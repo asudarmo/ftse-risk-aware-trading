@@ -28,6 +28,45 @@ The test-period results are also reported using only the companies that were mem
 
 ## Findings so far
 
+**Headline: most of the apparent return came from survivorship bias.** The universe is today's FTSE 350 without
+investment funds. On January 2022 members only (196 of 350 with prices), the chosen strategy's test CAGR falls to
+about zero, and the test CAGR falls for 12 of 16 strategies. The benchmark is not affected. The true effect may be
+larger. Of the 154 members without prices, 54 are funds excluded as in gate 1, but 100 are no longer in the indices
+and have no prices, so delisted losers are missing from both runs. The rerun uses only companies in the gate 1
+universe, so it excludes investment funds like the main run.
+
+**The chosen strategy** (gate 6, picked on validation by Sharpe ratio) is the random forest, refitted yearly, with
+a stop-loss at a 10% fall, position sizes cut by expected loss, and fewer new positions while Bank Rate rises
+(sim4). It has a smaller drawdown than the total-return benchmark FTAL.L but a lower CAGR and a lower Sharpe ratio
+on test, so it does not meet the course's exceptional-profitability point. It is invested on average 40% of days
+on validation and 37% on test. Holding FTAL.L at the same average exposure (the rest in cash) gives a test CAGR of
+4.0%, a Sharpe ratio of 0.87 and a maximum drawdown of -5.0%, against 5.2%, 0.63 and -10.8% for the strategy. On
+validation the strategy beat that line on all three (CAGR 6.6% against 2.4%, Sharpe 0.85 against 0.39, drawdown
+-11.7% against -15.6%).
+
+**All 16 strategies.** The best strategy on test ranked fifth on validation, so rankings are unstable when the
+signal is this weak.
+
+| Validation rank | Model | Fit | Strategy | Validation Sharpe | Test CAGR | Test Sharpe | Test max drawdown |
+|---|---|---|---|---|---|---|---|
+| 1 (chosen) | Random forest | walk-forward | sim4 | 0.85 | 5.2% | 0.63 | -10.8% |
+| 2 | Random forest | walk-forward | sim1 | 0.79 | 9.8% | 0.58 | -29.0% |
+| 3 | Random forest | fixed | sim4 | 0.79 | 7.1% | 0.54 | -18.4% |
+| 4 | Random forest | walk-forward | sim3 | 0.76 | 6.6% | 0.66 | -14.9% |
+| 5 | Random forest | fixed | sim3 | 0.66 | 14.5% | 0.84 | -19.9% |
+| 6 | Random forest | fixed | sim1 | 0.66 | 11.8% | 0.65 | -24.3% |
+| 7 | One-signal baseline | fixed | sim1 | 0.45 | 8.5% | 0.42 | -38.2% |
+| 8 | One-signal baseline | walk-forward | sim1 | 0.45 | 8.5% | 0.42 | -38.2% |
+| 9 | One-signal baseline | walk-forward | sim2 | 0.37 | 7.7% | 0.40 | -43.1% |
+| 10 | One-signal baseline | fixed | sim2 | 0.37 | 8.8% | 0.43 | -37.6% |
+| 11 | One-signal baseline | walk-forward | sim3 | 0.32 | 3.3% | 0.49 | -10.1% |
+| 12 | One-signal baseline | fixed | sim3 | 0.29 | 4.1% | 0.60 | -9.8% |
+| 13 | One-signal baseline | walk-forward | sim4 | 0.26 | 3.0% | 0.52 | -6.8% |
+| 14 | One-signal baseline | fixed | sim4 | 0.23 | 3.7% | 0.62 | -6.6% |
+| 15 | Random forest | walk-forward | sim2 | 0.00 | 0.0% | 0.00 | 0.0% |
+| 16 | Random forest | fixed | sim2 | -0.13 | -1.2% | -0.35 | -10.6% |
+| n/a | FTAL.L total return | n/a | n/a | 0.39 | 10.7% | 0.87 | -13.2% |
+
 - The return signal is weak. No model clearly beats a one-signal baseline (relative 20-day return within the
   sector) on validation, so the baseline is the model for threshold strategies. The random forest, the course
   model, is used for top-k strategies.
@@ -41,12 +80,8 @@ The test-period results are also reported using only the companies that were mem
   against 0.650 for 20-day volatility (a gain of 0.046) and 0.682 for 60-day volatility (a gain of 0.013). Most of
   the ranking comes from volatility.
 - Test A/E of 1.07 means slightly more large losses than expected, which is consistent with survivorship bias.
-- The best strategy on validation (random forest, refitted yearly, with a stop, size cuts and a rate-regime
-  filter) kept a smaller drawdown but lagged the total-return benchmark on test. With only January 2022 members
-  its test CAGR fell to about zero.
 - Turnover counts buys plus sells against average equity, so a full replacement of the portfolio every month is
-  24 times a year. 154 of the 350 January 2022 members have no prices in our data (delisted, merged or renamed),
-  so the members rerun still flatters the results.
+  24 times a year.
 - Test results were viewed before some M6 design changes were made (rank features, macro changes, walk-forward
   refits, low-turnover rules). Every variant is chosen on validation only.
 

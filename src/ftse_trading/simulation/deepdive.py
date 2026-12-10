@@ -12,6 +12,8 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import pandas as pd
 
+from ftse_trading.simulation import metrics
+
 KEY = ["model", "regime", "strategy"]
 BLUE, ORANGE, INK, MUTED, GRID = "#2a78d6", "#eb6834", "#0b0b0b", "#52514e", "#e4e3df"
 
@@ -27,7 +29,16 @@ def comparison(results: pd.DataFrame) -> pd.DataFrame:
     out = wide.join(extras.add_prefix("test_")).reset_index()
     members = results[(results["universe"] != "all")].set_index(KEY)[["cagr", "sharpe"]]
     out = out.join(members.add_prefix("test_members_jan_2022_"), on=KEY)
-    return out.sort_values("validation_sharpe", ascending=False).reset_index(drop=True)
+    out = out.sort_values("validation_sharpe", ascending=False).reset_index(drop=True)
+    out.insert(0, "validation_rank", out.index + 1)
+    out["chosen"] = out["validation_rank"] == 1
+    return out
+
+
+def exposure_matched(bench: pd.Series, share: float) -> pd.Series:
+    """The benchmark held `share` of the time on average, with the rest in cash, from 1."""
+    returns = bench.pct_change().fillna(0.0)
+    return (1 + share * returns).cumprod()
 
 
 def trades_with_sector(trades: pd.DataFrame, sectors: pd.Series) -> pd.DataFrame:
@@ -49,6 +60,29 @@ def summarise(trades: pd.DataFrame, by: str) -> pd.DataFrame:
     ).reset_index()
 
 
+def matched_table(curves: dict, key: tuple) -> pd.DataFrame:
+    """The chosen strategy, the benchmark and an exposure-matched benchmark, by period."""
+    rows = []
+    for period in ["validation", "test"]:
+        result, bench = curves[(*key, period, "all")]
+        share = float(result.invested.mean())
+        lines = {
+            "chosen strategy": result.equity,
+            "benchmark FTAL.L": bench,
+            "benchmark at the same average exposure": exposure_matched(bench, share),
+        }
+        for name, curve in lines.items():
+            rows.append(
+                {
+                    "period": period,
+                    "line": name,
+                    "share_invested": share if "same" in name or name == "chosen strategy" else 1.0,
+                    **metrics.measures(curve),
+                }
+            )
+    return pd.DataFrame(rows)
+
+
 def growth_chart(curves: dict, key: tuple, path: str) -> None:
     fig, axes = plt.subplots(1, 2, figsize=(10, 3.8))
     for ax, period in zip(axes, ["validation", "test"], strict=True):
@@ -57,6 +91,14 @@ def growth_chart(curves: dict, key: tuple, path: str) -> None:
             result.equity.index, result.equity / result.equity.iloc[0], color=BLUE, label="Strategy"
         )
         ax.plot(bench.index, bench, color=ORANGE, label="FTAL.L total return")
+        share = float(result.invested.mean())
+        ax.plot(
+            bench.index,
+            exposure_matched(bench, share),
+            color=MUTED,
+            linestyle="--",
+            label=f"FTAL.L at the strategy's {share:.0%} average exposure",
+        )
         ax.set_title(f"Growth of 1, {period}", loc="left", fontsize=11)
         for side in ("top", "right"):
             ax.spines[side].set_visible(False)
@@ -95,6 +137,7 @@ def main() -> None:
                 frames.append(frame)
     for by, frames in parts.items():
         pd.concat(frames).to_csv(f"outputs/deep_dive_{by}.csv", index=False)
+    matched_table(curves, best).to_csv("outputs/exposure_matched_benchmark.csv", index=False)
     growth_chart(curves, best, "outputs/growth_best_strategy.png")
     pd.set_option("display.width", 250)
     print(table.round(3).to_string())
