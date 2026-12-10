@@ -39,10 +39,10 @@ universe, so it excludes investment funds like the main run.
 a stop-loss at a 10% fall, position sizes cut by expected loss, and fewer new positions while Bank Rate rises
 (sim4). It has a smaller drawdown than the total-return benchmark FTAL.L but a lower CAGR and a lower Sharpe ratio
 on test, so it does not meet the course's exceptional-profitability point. It is invested on average 40% of days
-on validation and 37% on test. Holding FTAL.L at the same average exposure (the rest in cash) gives a test CAGR of
-4.0%, a Sharpe ratio of 0.87 and a maximum drawdown of -5.0%, against 5.2%, 0.63 and -10.8% for the strategy. On
-validation the strategy beat that line on all three (CAGR 6.6% against 2.4%, Sharpe 0.85 against 0.39, drawdown
--11.7% against -15.6%).
+on validation and 37% on test. Against FTAL.L held at the same average exposure (the rest in cash), the
+strategy earned slightly more on test (CAGR 5.2% against 4.0%) but with a deeper drawdown (-10.8% against -5.0%)
+and a lower Sharpe ratio (0.63 against 0.87). It does not beat the benchmark on that comparison. On validation it
+was ahead on all three (CAGR 6.6% against 2.4%, Sharpe 0.85 against 0.39, drawdown -11.7% against -15.6%).
 
 **All 16 strategies.** The best strategy on test ranked fifth on validation, so rankings are unstable when the
 signal is this weak.

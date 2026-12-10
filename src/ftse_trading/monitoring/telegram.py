@@ -13,17 +13,19 @@ def build_message(sheet: pd.DataFrame, health: dict, day: str) -> str:
     """Plain text: new trades, current holdings and a health line."""
     lines = [f"FTSE signals for {day}"]
     for name in ["BUY", "SELL", "HOLD"]:
-        part = sheet[sheet["action"].str.startswith(name)]
+        part = sheet[sheet["action"] == name]
         if part.empty:
             continue
         items = ", ".join(
-            f"{r.ticker} ({r.probability:.0%})" + (r.action[4:] if name == "SELL" else "")
+            f"{r.ticker} ({r.probability:.0%})" + (f" ({r.reason})" if name == "SELL" else "")
             for r in part.itertuples()
         )
         lines.append(f"{name}: {items}")
-    if sheet.empty and health.get("rate_regime_rising", False):
+    if sheet["action"].isin(["BUY", "SELL", "HOLD"]).sum() == 0 and health.get(
+        "rate_regime_rising", False
+    ):
         lines.append("Bank Rate is rising, so the strategy holds no positions and has no orders.")
-    elif sheet.empty:
+    elif sheet["action"].isin(["BUY", "SELL", "HOLD"]).sum() == 0:
         lines.append("No positions and no orders today.")
     status = "fresh" if health.get("fresh", False) else "STALE data"
     drift = "drift warning" if health.get("drift_warning", False) else "no drift warning"

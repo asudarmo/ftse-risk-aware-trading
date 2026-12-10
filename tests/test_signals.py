@@ -26,6 +26,7 @@ def history(days: int) -> pd.DataFrame:
                     "date": day,
                     "ticker": name,
                     "probability": 0.9 - 0.1 * i,
+                    "tail_probability": 0.1,
                     "expected_loss": 0.01 + 0.001 * i,
                 }
             )
@@ -52,9 +53,32 @@ def test_signal_sheet_labels_buy_sell_and_hold():
     swap = (scores["date"] == DAYS[2]) & scores["ticker"].isin(["A.L", "D.L"])
     scores.loc[swap, "probability"] = scores.loc[swap, "probability"].to_numpy()[::-1]
     result = daily.replay(scores, market(), rules)
-    sheet = daily.signal_sheet(scores[scores["date"] == DAYS[2]], result)
-    assert set(sheet["action"].str.split(" ").str[0]) <= {"BUY", "SELL", "HOLD"}
-    assert "SELL (rank)" in set(sheet["action"])
+    sheet = daily.signal_sheet(scores[scores["date"] == DAYS[2]], result, rules, rising=False)
+    assert len(sheet) == len(NAMES)  # every stock is listed
+    assert set(sheet["action"]) <= {"BUY", "SELL", "HOLD", "NONE"}
+    assert sheet.loc[sheet["action"] == "SELL", "reason"].tolist() == ["rank"]
+
+
+def test_every_stock_gets_a_reason_when_nothing_is_held():
+    rules = engine.Rules(
+        k=2, every=20, exposure_rising=0.0, avoid_top_decile=True, target_loss=0.02
+    )
+    today = history(1)
+    rising_market = {**market(), "rising": pd.Series(1.0, index=DAYS)}
+    result = daily.replay(today, rising_market, rules)
+    filtered = daily.signal_sheet(today, result, rules, rising=True)
+    assert set(filtered["reason"]) == {"no buy: rate filter"}
+    open_rules = engine.Rules(k=2, every=20, avoid_top_decile=True, target_loss=0.02)
+    result = daily.replay(today, market(), open_rules)
+    sheet = daily.signal_sheet(today, result, open_rules, rising=False)
+    reasons = sheet.set_index("ticker")["reason"]
+    assert sheet["action"].tolist().count("BUY") == 2
+    assert reasons["F.L"] == "no buy: riskiest tenth by expected loss"
+    assert reasons["D.L"] == "no buy: outside the top 2"
+    later = history(2)
+    result = daily.replay(later, market(), open_rules)
+    quiet = daily.signal_sheet(later[later["date"] == DAYS[1]], result, open_rules, rising=False)
+    assert quiet.loc[quiet["action"] == "NONE", "reason"].str.startswith("no decision today").all()
 
 
 def test_psi_is_zero_for_the_same_sample_and_large_for_a_shift():
@@ -76,8 +100,10 @@ def test_telegram_message_lists_trades_and_the_disclaimer(capsys, monkeypatch):
             "date": [DAYS[0]] * 3,
             "ticker": ["A.L", "B.L", "C.L"],
             "probability": [0.61, 0.58, 0.55],
+            "tail_probability": [0.1] * 3,
             "expected_loss": [0.02] * 3,
-            "action": ["BUY", "SELL (stop)", "HOLD"],
+            "action": ["BUY", "SELL", "HOLD"],
+            "reason": ["top pick", "stop", "inside the hold group"],
         }
     )
     text = telegram.build_message(sheet, {"fresh": True, "drift_warning": False}, "2026-01-05")
@@ -89,7 +115,15 @@ def test_telegram_message_lists_trades_and_the_disclaimer(capsys, monkeypatch):
 
 
 def test_message_explains_an_empty_sheet_when_bank_rate_is_rising():
-    empty = pd.DataFrame(columns=["date", "ticker", "probability", "expected_loss", "action"])
+    empty = pd.DataFrame(
+        {
+            "date": [DAYS[0]],
+            "ticker": ["A.L"],
+            "probability": [0.5],
+            "action": ["NONE"],
+            "reason": ["no buy: rate filter"],
+        }
+    )
     text = telegram.build_message(empty, {"fresh": True, "rate_regime_rising": True}, "2026-12-07")
     assert "Bank Rate is rising" in text
 

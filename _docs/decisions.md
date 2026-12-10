@@ -436,3 +436,15 @@ sends only when `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` are set, because cre
 Known limits: on 10 Dec Databricks refused to start any job run ("triggering new runs is currently disabled
 temporarily"), so the score task and the dashboard have not run on Databricks yet. The first signals on 7 Dec are
 empty, because Bank Rate is in a rising regime and the strategy then buys nothing.
+
+## 2026-12-11 M7 stays open until verified
+Decision (user): M7 is not accepted until one manual end-to-end Databricks run succeeds. The weekday schedule is
+paused (`pause_status: PAUSED`) and is unpaused only after that run. The run also serves as the QA re-check of the
+missing yfinance fix (#23). Test runs are kept to a minimum.
+The exact refusal on 10 Dec, from `databricks bundle run daily` and `bundle run hello`: "Error: cannot start job:
+Triggering new runs for organization <id> is currently disabled temporarily." The message does not name a cause.
+It may be the Free Edition compute allowance, so the first manual run is retried the next morning.
+The signal sheet lists every stock every day, with the return probability, the probability of a 10% fall, the
+expected loss, an action (BUY, SELL, HOLD or NONE) and a reason (for example "no buy: rate filter"). Telegram
+is not set up: no token is in `.env`, nothing is copied to a Databricks secret scope, and the dashboard covers
+monitoring.

@@ -4,19 +4,19 @@
       "name": "latest_signals",
       "displayName": "Latest signals",
       "queryLines": [
-        "SELECT date, ticker, ROUND(probability, 3) AS probability, ROUND(expected_loss, 4) AS expected_loss, action ",
+        "SELECT date, ticker, ROUND(probability, 3) AS probability, ROUND(tail_probability, 3) AS tail_probability, ROUND(expected_loss, 4) AS expected_loss, action, reason ",
         "FROM workspace.ftse.signals ",
         "WHERE date = (SELECT MAX(date) FROM workspace.ftse.signals) ",
-        "ORDER BY action, probability DESC"
+        "ORDER BY CASE action WHEN 'BUY' THEN 0 WHEN 'SELL' THEN 1 WHEN 'HOLD' THEN 2 ELSE 3 END, probability DESC"
       ]
     },
     {
       "name": "actions_by_day",
       "displayName": "Signals by day",
       "queryLines": [
-        "SELECT date, split(action, ' ')[0] AS action, COUNT(*) AS stocks ",
+        "SELECT date, action, COUNT(*) AS stocks ",
         "FROM workspace.ftse.signals ",
-        "GROUP BY date, split(action, ' ')[0] ",
+        "GROUP BY date, action ",
         "ORDER BY date"
       ]
     },
@@ -117,8 +117,10 @@
                   "fields": [
                     {"name": "ticker", "expression": "`ticker`"},
                     {"name": "probability", "expression": "`probability`"},
+                    {"name": "tail_probability", "expression": "`tail_probability`"},
                     {"name": "expected_loss", "expression": "`expected_loss`"},
-                    {"name": "action", "expression": "`action`"}
+                    {"name": "action", "expression": "`action`"},
+                    {"name": "reason", "expression": "`reason`"}
                   ],
                   "disaggregated": true
                 }
@@ -131,8 +133,10 @@
                 "columns": [
                   {"fieldName": "ticker", "displayName": "Ticker"},
                   {"fieldName": "probability", "displayName": "Probability of beating the index"},
+                  {"fieldName": "tail_probability", "displayName": "Probability of a 10% fall"},
                   {"fieldName": "expected_loss", "displayName": "Expected tail loss"},
-                  {"fieldName": "action", "displayName": "Action"}
+                  {"fieldName": "action", "displayName": "Action"},
+                  {"fieldName": "reason", "displayName": "Reason"}
                 ]
               },
               "frame": {"showTitle": true, "title": "Latest signals"}
