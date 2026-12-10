@@ -103,3 +103,15 @@ Next: QA of M7, then M8 (README, notebooks top to bottom, reproducibility check 
 
 Open questions: Databricks refused to start job runs on 10 Dec, so the score task and dashboard are untested
 there. A Telegram bot token is needed from the user. The Dockerfile has not been built.
+
+## 2026-12-11 M7 stays open, M8 started
+
+Done: schedule paused, refusal error recorded, signal sheet now lists every stock with a reason, README wording
+on the exposure-matched line fixed, first full README written (results, data, method, how to run, limits).
+
+Next: retry one manual Databricks run in the morning, then verify the score task and dashboard and unpause the
+schedule if it passes (record on #23). Build the Docker image once Docker Desktop is running. Then M8: run every
+notebook top to bottom, check the README against the outputs, and a reproducibility check from a clean clone.
+
+Open questions: Telegram (the reply left the choice blank, so it stays unconnected). Whether the clean-clone
+check should include the full download (long) or start from saved files.
