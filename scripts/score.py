@@ -26,6 +26,8 @@ from ftse_trading.features import build  # noqa: E402
 from ftse_trading.monitoring import checks, telegram  # noqa: E402
 from ftse_trading.signals import daily  # noqa: E402
 
+SCORE_SCHEMA = "date timestamp, ticker string, probability double, expected_loss double"
+SIGNAL_SCHEMA = SCORE_SCHEMA + ", action string"
 spark = SparkSession.builder.getOrCreate()
 schema = args.schema
 bundle = joblib.load(args.model)
@@ -75,7 +77,7 @@ market = {"prices": wide, "rising": rising}
 result = daily.replay(history, market, daily.chosen_rules(Path(args.results)))
 sheet = daily.signal_sheet(today, result)
 
-spark.createDataFrame(history).write.mode("overwrite").option(
+spark.createDataFrame(history, SCORE_SCHEMA).write.mode("overwrite").option(
     "overwriteSchema", "true"
 ).saveAsTable(f"{schema}.signal_scores")
 if spark.catalog.tableExists(f"{schema}.signals"):
@@ -84,7 +86,7 @@ if spark.catalog.tableExists(f"{schema}.signals"):
     sheet_all = pd.concat([past[past["date"] != today["date"].iloc[0]], sheet], ignore_index=True)
 else:
     sheet_all = sheet
-spark.createDataFrame(sheet_all).write.mode("overwrite").option(
+spark.createDataFrame(sheet_all, SIGNAL_SCHEMA).write.mode("overwrite").option(
     "overwriteSchema", "true"
 ).saveAsTable(f"{schema}.signals")
 

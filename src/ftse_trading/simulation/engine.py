@@ -51,6 +51,8 @@ def _decide(
     """Names to sell and names to buy (with weights) from one day's scores."""
     n = len(score)
     usable = ~np.isnan(score)
+    if not usable.any():  # no scores today (a missed run): change nothing
+        return np.zeros(n, dtype=bool), np.zeros(n)
     if rules.threshold is not None:
         usable &= score >= rules.threshold
     ranked = np.full(n, np.inf)

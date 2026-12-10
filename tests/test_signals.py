@@ -92,3 +92,38 @@ def test_message_explains_an_empty_sheet_when_bank_rate_is_rising():
     empty = pd.DataFrame(columns=["date", "ticker", "probability", "expected_loss", "action"])
     text = telegram.build_message(empty, {"fresh": True, "rate_regime_rising": True}, "2026-12-07")
     assert "Bank Rate is rising" in text
+
+
+def test_keeping_positions_open_does_not_change_earlier_days():
+    rules = engine.Rules(k=3, every=5, hold_rank=3)
+    scores = history(12)
+    prices = market()["prices"].copy()
+    prices.iloc[:, :] += np.arange(len(prices))[:, None] * 0.1
+    inputs = {**market(), "prices": prices}
+    open_ = daily.replay(scores, inputs, rules)
+    start, end = str(scores["date"].min().date()), str(scores["date"].max().date())
+    score = scores.pivot(index="date", columns="ticker", values="probability")
+    loss = scores.pivot(index="date", columns="ticker", values="expected_loss")
+    closed = engine.simulate(prices, score, loss, rules, start, end, inputs["rising"])
+    assert open_.equity.iloc[:-1].tolist() == pytest.approx(closed.equity.iloc[:-1].tolist())
+
+
+def test_a_day_without_scores_changes_nothing():
+    rules = engine.Rules(k=2, every=1)
+    scores = history(4)
+    scores.loc[scores["date"] == DAYS[3], ["probability", "expected_loss"]] = np.nan
+    result = daily.replay(scores, market(), rules)
+    assert len(result.sells) == 0
+    assert set(result.holdings["ticker"]) >= {"A.L", "B.L"}
+
+
+def test_a_telegram_error_does_not_leak_the_token(monkeypatch):
+    class Refused:
+        ok, status_code = False, 401
+
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "SECRET-TOKEN")
+    monkeypatch.setenv("TELEGRAM_CHAT_ID", "1")
+    monkeypatch.setattr(telegram.requests, "post", lambda *a, **k: Refused())
+    with pytest.raises(RuntimeError) as error:
+        telegram.send("hello")
+    assert "SECRET-TOKEN" not in str(error.value)

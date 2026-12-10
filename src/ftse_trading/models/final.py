@@ -9,7 +9,6 @@ import argparse
 from pathlib import Path
 
 import joblib
-import pandas as pd
 
 from ftse_trading.features import sets
 from ftse_trading.models import data
@@ -22,13 +21,9 @@ from ftse_trading.models.walkforward import (
     load_pool,
 )
 from ftse_trading.risk import tail
+from ftse_trading.signals.daily import latest_date
 
 MODEL_FILE = "models/live_models.joblib"
-
-
-def latest_date(data_dir: Path) -> pd.Timestamp:
-    dates = pd.read_parquet(data_dir / "features_stock.parquet", columns=["date"])["date"]
-    return pd.Timestamp(dates.max())
 
 
 def fit_live(data_dir: Path) -> dict:

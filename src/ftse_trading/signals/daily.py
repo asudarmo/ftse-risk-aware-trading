@@ -11,11 +11,15 @@ from pathlib import Path
 import pandas as pd
 
 from ftse_trading.models import data
-from ftse_trading.models.final import latest_date
 from ftse_trading.simulation import engine, run
 
 SCORES = "signal_scores.parquet"
 SHEET_COLUMNS = ["date", "ticker", "probability", "expected_loss", "action"]
+
+
+def latest_date(data_dir: Path) -> pd.Timestamp:
+    dates = pd.read_parquet(data_dir / "features_stock.parquet", columns=["date"])["date"]
+    return pd.Timestamp(dates.max())
 
 
 def chosen_rules(results: Path = Path("outputs/simulation_results.csv")) -> engine.Rules:

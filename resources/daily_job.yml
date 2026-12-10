@@ -74,7 +74,7 @@ resources:
         - environment_key: score
           spec:
             environment_version: "4"
-            dependencies: [scikit-learn==1.9.1, joblib, requests]
+            dependencies: [scikit-learn==1.9.1, xgboost==3.4.1, TA-Lib, joblib, requests]
         - environment_key: download
           spec:
             environment_version: "4"

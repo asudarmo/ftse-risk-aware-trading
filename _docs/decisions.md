@@ -430,7 +430,8 @@ The Databricks daily job gets a `score` task after the features task and a weekd
 (unpaused). The task needs scikit-learn 1.9.1 (the version that pickled the model) and reads the model from the
 Volume. Monitoring covers freshness, out-of-sample quality over the last 12 months of walk-forward predictions
 (daily AUC, top-5 hit rate, tail A/E), and drift (PSI of five features against the training sample, warning at
-0.25). The dashboard reads the `signals` and `monitoring` tables. The Telegram message is built and tested but
+0.25). The quality and drift checks run in the run-from-file script (`scripts/daily_signals.py`). The Databricks
+`monitoring` table holds freshness, the rate regime and the model date only. The dashboard reads the `signals` and `monitoring` tables. The Telegram message is built and tested but
 sends only when `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` are set, because creating a bot is the user's step.
 Known limits: on 10 Dec Databricks refused to start any job run ("triggering new runs is currently disabled
 temporarily"), so the score task and the dashboard have not run on Databricks yet. The first signals on 7 Dec are

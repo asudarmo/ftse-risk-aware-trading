@@ -43,5 +43,6 @@ def send(text: str) -> bool:
         data={"chat_id": chat, "text": text},
         timeout=30,
     )
-    reply.raise_for_status()
+    if not reply.ok:  # do not raise the HTTP error: its text holds the URL with the token
+        raise RuntimeError(f"Telegram refused the message (HTTP {reply.status_code})")
     return True
