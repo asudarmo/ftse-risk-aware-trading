@@ -1,0 +1,13 @@
+# AI/BI dashboard on the signal and monitoring tables written by the score task.
+variables:
+  warehouse:
+    description: SQL warehouse that runs the dashboard queries (looked up by name).
+    lookup:
+      warehouse: "Serverless Starter Warehouse"
+
+resources:
+  dashboards:
+    signals:
+      display_name: FTSE signals and monitoring
+      file_path: ../dashboards/signals.lvdash.json
+      warehouse_id: ${var.warehouse}

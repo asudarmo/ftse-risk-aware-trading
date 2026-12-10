@@ -416,3 +416,22 @@ exposure (rest in cash) has a test CAGR of 4.0%, Sharpe ratio 0.87 and maximum d
 strategy beat it on all three. (2) The January 2022 rerun uses only tickers in the gate 1 universe (no fund
 tickers), so funds are excluded like the main run. Of the 154 members without prices, 54 are funds on today's pages
 and 100 are no longer in the indices. So the missing companies that matter are about 100, not 154.
+
+## 2026-12-10 M7 automation and monitoring design
+Decision: live scoring uses the gate 6 strategy (random forest, sim4) with the validation settings saved in
+`outputs/simulation_results.csv`. A person fits the live models (`ftse_trading.models.final`, about once a year,
+like the walk-forward refits) on rows whose labels ended before the latest date. The daily run scores the latest
+date, appends the scores to a history, and replays the exact simulation over that history from the first scored
+date, with positions left open. The orders the replay leaves at the last close are the day's signals. So the paper
+portfolio follows the same rules and costs as the backtest, with no second copy of the logic.
+Go-live is the first scored date (7 Dec 2026). Past days are not backfilled, because a model fitted through today
+would score them in sample.
+The Databricks daily job gets a `score` task after the features task and a weekday schedule at 18:30 London time
+(unpaused). The task needs scikit-learn 1.9.1 (the version that pickled the model) and reads the model from the
+Volume. Monitoring covers freshness, out-of-sample quality over the last 12 months of walk-forward predictions
+(daily AUC, top-5 hit rate, tail A/E), and drift (PSI of five features against the training sample, warning at
+0.25). The dashboard reads the `signals` and `monitoring` tables. The Telegram message is built and tested but
+sends only when `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` are set, because creating a bot is the user's step.
+Known limits: on 10 Dec Databricks refused to start any job run ("triggering new runs is currently disabled
+temporarily"), so the score task and the dashboard have not run on Databricks yet. The first signals on 7 Dec are
+empty, because Bank Rate is in a rising regime and the strategy then buys nothing.

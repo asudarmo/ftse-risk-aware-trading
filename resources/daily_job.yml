@@ -1,4 +1,4 @@
-# One job: download, pipeline, checks, features. The score task is added in M7, with the schedule.
+# One job, run on weekdays after the London close: download, pipeline, checks, features, score.
 resources:
   pipelines:
     medallion:
@@ -18,6 +18,10 @@ resources:
     daily:
       name: ftse-daily
       max_concurrent_runs: 1
+      schedule:
+        quartz_cron_expression: "0 30 18 ? * MON-FRI"
+        timezone_id: Europe/London
+        pause_status: UNPAUSED
       tasks:
         - task_key: download
           environment_key: download
@@ -51,7 +55,26 @@ resources:
               - "${workspace.file_path}/src"
               - "--schema"
               - "${var.catalog}.${resources.schemas.ftse.name}"
+        - task_key: score
+          depends_on:
+            - task_key: features
+          environment_key: score
+          spark_python_task:
+            python_file: ../scripts/score.py
+            parameters:
+              - "--src"
+              - "${workspace.file_path}/src"
+              - "--schema"
+              - "${var.catalog}.${resources.schemas.ftse.name}"
+              - "--model"
+              - "/Volumes/${var.catalog}/${var.schema}/${resources.volumes.landing.name}/models/live_models.joblib"
+              - "--results"
+              - "${workspace.file_path}/outputs/simulation_results.csv"
       environments:
+        - environment_key: score
+          spec:
+            environment_version: "4"
+            dependencies: [scikit-learn==1.9.1, joblib, requests]
         - environment_key: download
           spec:
             environment_version: "4"

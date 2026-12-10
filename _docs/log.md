@@ -92,3 +92,14 @@ were made on validation.
 Next: QA of the simulation and look-ahead, then gate 6 (best strategy and benchmark). Then M7.
 
 Open questions: gate 6. Turnover stays high. Whether to widen the hold rank grid.
+
+## 2026-12-10 M6 closed, M7 automation
+
+Done: gate 6 recorded (option A) with the 16-strategy table, exposure-matched benchmark and the fund check for
+the January 2022 rerun. M7 built: live models, daily signals with a paper portfolio replay, monitoring, Telegram
+message, workflow notebook, Dockerfile, Databricks score task, weekday schedule and a dashboard.
+
+Next: QA of M7, then M8 (README, notebooks top to bottom, reproducibility check from a clean clone).
+
+Open questions: Databricks refused to start job runs on 10 Dec, so the score task and dashboard are untested
+there. A Telegram bot token is needed from the user. The Dockerfile has not been built.

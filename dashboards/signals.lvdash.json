@@ -1,0 +1,176 @@
+{
+  "datasets": [
+    {
+      "name": "latest_signals",
+      "displayName": "Latest signals",
+      "queryLines": [
+        "SELECT date, ticker, ROUND(probability, 3) AS probability, ROUND(expected_loss, 4) AS expected_loss, action ",
+        "FROM workspace.ftse.signals ",
+        "WHERE date = (SELECT MAX(date) FROM workspace.ftse.signals) ",
+        "ORDER BY action, probability DESC"
+      ]
+    },
+    {
+      "name": "actions_by_day",
+      "displayName": "Signals by day",
+      "queryLines": [
+        "SELECT date, split(action, ' ')[0] AS action, COUNT(*) AS stocks ",
+        "FROM workspace.ftse.signals ",
+        "GROUP BY date, split(action, ' ')[0] ",
+        "ORDER BY date"
+      ]
+    },
+    {
+      "name": "health",
+      "displayName": "Data health",
+      "queryLines": [
+        "SELECT run_date, latest_price_date, price_age_days, fresh, rate_regime_rising, model_trained_through ",
+        "FROM workspace.ftse.monitoring ",
+        "ORDER BY run_date DESC LIMIT 1"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "signals",
+      "displayName": "Signals and monitoring",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layout": [
+        {
+          "widget": {
+            "name": "title",
+            "multilineTextboxSpec": {
+              "lines": [
+                "# FTSE 350 signals (paper portfolio)\n",
+                "Research only. Not investment advice. Nothing is traded. The strategy holds no positions while Bank Rate is rising."
+              ]
+            }
+          },
+          "position": {"x": 0, "y": 0, "width": 6, "height": 2}
+        },
+        {
+          "widget": {
+            "name": "days-since-price",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "health",
+                  "fields": [{"name": "price_age_days", "expression": "`price_age_days`"}],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {"fieldName": "price_age_days", "displayName": "Days since the latest price"}
+              },
+              "frame": {"showTitle": true, "title": "Data freshness"}
+            }
+          },
+          "position": {"x": 0, "y": 2, "width": 2, "height": 3}
+        },
+        {
+          "widget": {
+            "name": "health-table",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "health",
+                  "fields": [
+                    {"name": "latest_price_date", "expression": "`latest_price_date`"},
+                    {"name": "fresh", "expression": "`fresh`"},
+                    {"name": "rate_regime_rising", "expression": "`rate_regime_rising`"},
+                    {"name": "model_trained_through", "expression": "`model_trained_through`"}
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {"fieldName": "latest_price_date", "displayName": "Latest price date"},
+                  {"fieldName": "fresh", "displayName": "Fresh"},
+                  {"fieldName": "rate_regime_rising", "displayName": "Bank Rate rising"},
+                  {"fieldName": "model_trained_through", "displayName": "Models trained through"}
+                ]
+              },
+              "frame": {"showTitle": true, "title": "Monitoring"}
+            }
+          },
+          "position": {"x": 2, "y": 2, "width": 4, "height": 3}
+        },
+        {
+          "widget": {
+            "name": "signals-table",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "latest_signals",
+                  "fields": [
+                    {"name": "ticker", "expression": "`ticker`"},
+                    {"name": "probability", "expression": "`probability`"},
+                    {"name": "expected_loss", "expression": "`expected_loss`"},
+                    {"name": "action", "expression": "`action`"}
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {"fieldName": "ticker", "displayName": "Ticker"},
+                  {"fieldName": "probability", "displayName": "Probability of beating the index"},
+                  {"fieldName": "expected_loss", "displayName": "Expected tail loss"},
+                  {"fieldName": "action", "displayName": "Action"}
+                ]
+              },
+              "frame": {"showTitle": true, "title": "Latest signals"}
+            }
+          },
+          "position": {"x": 0, "y": 5, "width": 6, "height": 6}
+        },
+        {
+          "widget": {
+            "name": "actions-chart",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "actions_by_day",
+                  "fields": [
+                    {"name": "date", "expression": "`date`"},
+                    {"name": "action", "expression": "`action`"},
+                    {"name": "sum(stocks)", "expression": "SUM(`stocks`)"}
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {"fieldName": "date", "scale": {"type": "temporal"}, "displayName": "Date"},
+                "y": {"fieldName": "sum(stocks)", "scale": {"type": "quantitative"}, "displayName": "Stocks"},
+                "color": {"fieldName": "action", "scale": {"type": "categorical"}, "displayName": "Action"}
+              },
+              "frame": {"showTitle": true, "title": "Signals by day"}
+            }
+          },
+          "position": {"x": 0, "y": 11, "width": 6, "height": 5}
+        }
+      ]
+    }
+  ]
+}

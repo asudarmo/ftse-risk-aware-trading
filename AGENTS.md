@@ -37,6 +37,9 @@ Confirmed in M1. Keep this section accurate.
   walk-forward predictions (about 40 minutes)
 - `uv run python -m ftse_trading.simulation.run` then `uv run python -m ftse_trading.simulation.deepdive` -
   strategies sim1 to sim4, comparison, growth chart and deep dive (about 5 minutes)
+- `uv run python -m ftse_trading.models.final` - fit the live models (a person, about once a year)
+- `uv run python scripts/daily_signals.py` - score the latest date, update the paper portfolio, check health,
+  print the Telegram message (add `--send` to send it, `--fit` to refit first)
 - `databricks bundle run feature_parity --profile ftse` - compare the feature store training set with the local
   assembly
 
