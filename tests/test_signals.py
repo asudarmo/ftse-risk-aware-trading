@@ -1,0 +1,94 @@
+"""Daily signals, monitoring and the Telegram message. Synthetic data only."""
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from ftse_trading.monitoring import checks, telegram
+from ftse_trading.signals import daily
+from ftse_trading.simulation import engine
+
+DAYS = pd.bdate_range("2026-01-05", periods=30)
+NAMES = ["A.L", "B.L", "C.L", "D.L", "E.L", "F.L"]
+
+
+def market() -> dict:
+    prices = pd.DataFrame({n: 100.0 + i for i, n in enumerate(NAMES)}, index=DAYS)
+    return {"prices": prices, "rising": pd.Series(0.0, index=DAYS)}
+
+
+def history(days: int) -> pd.DataFrame:
+    rows = []
+    for day in DAYS[:days]:
+        for i, name in enumerate(NAMES):
+            rows.append(
+                {
+                    "date": day,
+                    "ticker": name,
+                    "probability": 0.9 - 0.1 * i,
+                    "expected_loss": 0.01 + 0.001 * i,
+                }
+            )
+    return pd.DataFrame(rows)
+
+
+def test_first_day_orders_buy_the_top_names_and_nothing_is_held_yet():
+    rules = engine.Rules(k=3, every=20, stop=True, avoid_top_decile=True, target_loss=0.02)
+    result = daily.replay(history(1), market(), rules)
+    assert result.holdings.empty and len(result.sells) == 0
+    assert set(result.buys["ticker"]) <= {"A.L", "B.L", "C.L"} and len(result.buys) >= 2
+
+
+def test_next_day_the_paper_portfolio_holds_what_was_bought_and_costs_were_paid():
+    rules = engine.Rules(k=3, every=20)
+    result = daily.replay(history(2), market(), rules)
+    assert set(result.holdings["ticker"]) == {"A.L", "B.L", "C.L"}
+    assert result.equity.iloc[-1] == pytest.approx(1 - engine.BUY_COST, abs=0.003)
+
+
+def test_signal_sheet_labels_buy_sell_and_hold():
+    rules = engine.Rules(k=3, every=1, hold_rank=3)
+    scores = history(3)
+    swap = (scores["date"] == DAYS[2]) & scores["ticker"].isin(["A.L", "D.L"])
+    scores.loc[swap, "probability"] = scores.loc[swap, "probability"].to_numpy()[::-1]
+    result = daily.replay(scores, market(), rules)
+    sheet = daily.signal_sheet(scores[scores["date"] == DAYS[2]], result)
+    assert set(sheet["action"].str.split(" ").str[0]) <= {"BUY", "SELL", "HOLD"}
+    assert "SELL (rank)" in set(sheet["action"])
+
+
+def test_psi_is_zero_for_the_same_sample_and_large_for_a_shift():
+    rng = np.random.default_rng(1)
+    base = rng.normal(size=5000)
+    assert checks.psi(base, base) == pytest.approx(0.0, abs=1e-6)
+    assert checks.psi(base, base + 2.0) > checks.PSI_WARNING
+
+
+def test_freshness_allows_a_weekend_but_flags_a_long_gap():
+    today = pd.Timestamp("2026-12-07")
+    assert checks.freshness(pd.Timestamp("2026-12-04"), today, today)["fresh"]
+    assert not checks.freshness(pd.Timestamp("2026-11-27"), today, today)["fresh"]
+
+
+def test_telegram_message_lists_trades_and_the_disclaimer(capsys, monkeypatch):
+    sheet = pd.DataFrame(
+        {
+            "date": [DAYS[0]] * 3,
+            "ticker": ["A.L", "B.L", "C.L"],
+            "probability": [0.61, 0.58, 0.55],
+            "expected_loss": [0.02] * 3,
+            "action": ["BUY", "SELL (stop)", "HOLD"],
+        }
+    )
+    text = telegram.build_message(sheet, {"fresh": True, "drift_warning": False}, "2026-01-05")
+    assert "BUY: A.L (61%)" in text and "SELL: B.L (58%) (stop)" in text and "HOLD: C.L" in text
+    assert "Not investment advice" in text
+    monkeypatch.delenv("TELEGRAM_BOT_TOKEN", raising=False)
+    assert telegram.send(text) is False
+    assert "Telegram not configured" in capsys.readouterr().out
+
+
+def test_message_explains_an_empty_sheet_when_bank_rate_is_rising():
+    empty = pd.DataFrame(columns=["date", "ticker", "probability", "expected_loss", "action"])
+    text = telegram.build_message(empty, {"fresh": True, "rate_regime_rising": True}, "2026-12-07")
+    assert "Bank Rate is rising" in text

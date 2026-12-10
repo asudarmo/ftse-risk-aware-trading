@@ -40,6 +40,9 @@ class Result:
     trades: pd.DataFrame
     traded_value: float
     invested: pd.Series
+    holdings: pd.DataFrame | None = None  # open positions after the last close
+    sells: pd.DataFrame | None = None  # orders for the next close: ticker and reason
+    buys: pd.DataFrame | None = None  # orders for the next close: ticker and weight
 
 
 def _decide(
@@ -87,12 +90,14 @@ def simulate(
     start: str,
     end: str,
     rising: pd.Series,
-    sectors: pd.Series | None = None,
+    liquidate: bool = True,
 ) -> Result:
     """Run one strategy over [start, end].
 
     `prices` holds dividend-adjusted closes (dates by tickers). `scores` and `losses` hold the
     signal and the expected loss on the same grid. `rising` is 1 on dates when Bank Rate was rising.
+    With `liquidate` false the positions stay open, and the result lists the orders decided at the
+    last close, for the paper portfolio.
     """
     dates = prices.index[
         (prices.index >= pd.Timestamp(start)) & (prices.index <= pd.Timestamp(end))
@@ -158,18 +163,42 @@ def simulate(
             hit = held & (price > 0) & (price <= entry_price * (1 - STOP_LEVEL))
             pending_sell |= hit
             reason_stop |= hit
-        if day % rules.every == 0 and day < n_days - 1:
+        if day % rules.every == 0 and (day < n_days - 1 or not liquidate):
             exposure = rules.exposure_rising if flag[day] == 1 else 1.0
             drop, buy = _decide(sc[day], el[day], held & ~pending_sell, rules, exposure)
             pending_sell |= drop
             pending_buy = buy
-    for i in np.flatnonzero(shares > 0):
-        sell(i, n_days - 1, "end")
-    equity[-1] = cash
+    names = prices.columns
+    held_now = np.flatnonzero(shares > 0)
+    holdings = pd.DataFrame(
+        {
+            "ticker": names[held_now],
+            "entry_date": dates[entry_day[held_now]],
+            "entry_price": entry_price[held_now],
+        }
+    )
+    sells = pd.DataFrame(
+        {
+            "ticker": names[np.flatnonzero(pending_sell & (shares > 0))],
+            "reason": [
+                "stop" if reason_stop[i] else "rank"
+                for i in np.flatnonzero(pending_sell & (shares > 0))
+            ],
+        }
+    )
+    buy_at = np.flatnonzero(pending_buy > 0)
+    buys = pd.DataFrame({"ticker": names[buy_at], "weight": pending_buy[buy_at]})
+    if liquidate:
+        for i in np.flatnonzero(shares > 0):
+            sell(i, n_days - 1, "end")
+        equity[-1] = cash
     index = pd.DatetimeIndex(dates)
     return Result(
         pd.Series(equity, index=index),
         pd.DataFrame(trades),
         traded,
         pd.Series(invested, index=index),
+        holdings,
+        sells,
+        buys,
     )

@@ -32,7 +32,8 @@ EXPOSURES = [0.0, 0.5]
 BENCHMARK = "FTAL.L"
 
 
-def load_inputs(data_dir: Path) -> dict:
+def load_market(data_dir: Path) -> dict:
+    """Prices, sectors, the benchmark and the Bank Rate regime, with no predictions."""
     prices = pd.read_parquet(
         data_dir / "gold_prices_daily.parquet", columns=["ticker", "date", "adj_close", "sector"]
     )
@@ -53,11 +54,12 @@ def load_inputs(data_dir: Path) -> dict:
         macro["rate_regime"].to_numpy(), index=pd.to_datetime(macro["published_date"])
     ).sort_index()
     rising = (regime.reindex(wide.index, method="ffill") == 1).astype(float)
+    return {"prices": wide, "sectors": sectors, "benchmark": index_level, "rising": rising}
+
+
+def load_inputs(data_dir: Path) -> dict:
     return {
-        "prices": wide,
-        "sectors": sectors,
-        "benchmark": index_level,
-        "rising": rising,
+        **load_market(data_dir),
         "predictions": pd.read_parquet(data_dir / "walkforward.parquet"),
     }
 

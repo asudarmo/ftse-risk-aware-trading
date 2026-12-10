@@ -1,0 +1,2 @@
+latest_price_date,price_age_days,latest_macro_date,macro_age_days,fresh,quality_window_end,daily_auc,top5_hit_rate,base_rate,tail_ae_frequency,rate_regime_rising,psi_vol_20d,psi_growth_20d,psi_rsi,psi_rel_sector_20d,psi_volume_ratio_20d,drift_warning
+2026-12-07,3,2026-12-07,3,True,2026-11-09,0.49763577579965534,0.5075098814229249,0.4929319089241394,1.0439883961452896,True,0.056438952664763856,0.09437938351758032,0.07652134312227332,0.023824653553302284,0.17706743400280067,False
