@@ -146,6 +146,35 @@ uv run python -m ftse_trading.models.final            # live models
 uv run python scripts/daily_signals.py                # today's signals and the Telegram text
 ```
 
+**Quick option for reviewers (about 7 minutes).** Run the download, `features.build`, `models.final` and
+`scripts/daily_signals.py` only. This fits the random forest and tail model once and prints today's signals. It
+skips the tuning, walk-forward and simulation steps.
+
+**Timings.** A clean clone on a Windows laptop, following the steps above in order, with the full download:
+
+| Step | Time |
+|---|---|
+| `uv sync` | 0.5 min |
+| `uv run pytest` | 2 min |
+| `data.local --download` | 4 min |
+| `features.build` | 0.6 min |
+| `data.members` | 0.1 min |
+| `models.train` | 15.5 min |
+| `risk.report` | 2.4 min |
+| `models.walkforward` | 15.7 min |
+| `simulation.run` and `deepdive` | 2.8 min |
+| `models.final` | 1.8 min |
+| `scripts/daily_signals.py` | 0.6 min |
+| **Whole run** | **about 46 min** |
+
+Running the simulation again from the saved parquet files took 3 minutes and gave an identical comparison table,
+so the steps after the download are deterministic.
+
+**A fresh download is not the same data.** The clean clone downloaded on 11 Dec. Yahoo revises history and the
+last few days differ, so its results differ from the tables above, which come from the 7 Dec download. Notably,
+the validation ranking of the 16 strategies changed, and a different strategy came first. The conclusions in
+this README rest on the 7 Dec download. This is another sign that the ranking is not stable.
+
 **Databricks.** The same package runs as a bundle (`databricks.yml`, `resources/`). One job downloads the data,
 runs the Lakeflow pipeline (bronze, silver and gold with expectations), checks the tables, builds the feature
 tables and scores the latest date. See `AGENTS.md` for the commands.
