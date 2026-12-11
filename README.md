@@ -11,22 +11,22 @@ beat its benchmark on the test period (see the results below).
 
 ## Results in brief
 
-**Most of the apparent return came from survivorship bias.** The universe is today's FTSE 350 without
-investment funds. On January 2022 members only (196 of 350 with prices), the chosen strategy's test CAGR falls
-to about zero, and the test CAGR falls for 12 of 16 strategies. The benchmark is not affected. The true effect
-may be larger. Of the 154 members without prices, 54 are funds excluded as in gate 1, but 100 are no longer in
-the indices and have no prices, so delisted losers are missing from both runs. The rerun uses only companies in
-the gate 1 universe, so it excludes investment funds like the main run.
+**Most of the apparent return came from survivorship bias.** The universe is today's FTSE 350 without investment
+funds. On January 2022 members only (196 of 350 with prices), the chosen strategy's test CAGR falls to about
+zero, and the test CAGR falls for 12 of 16 strategies. The benchmark is not affected. The true effect may be
+larger. Of the 154 members without prices, 54 are investment funds, which the main run also excludes, but 100
+are no longer in the indices and have no prices, so delisted losers are missing from both runs. The rerun uses
+only operating companies, so it treats funds like the main run.
 
-**The chosen strategy** (picked on validation by Sharpe ratio) is the random forest, refitted every year, with
-a stop-loss at a 10% fall, position sizes cut by expected loss, and fewer new positions while Bank Rate rises
-(sim4). On the test period (from February 2022) it has a smaller drawdown than the total-return benchmark
-FTAL.L but a lower CAGR and a lower Sharpe ratio (5.2% against 10.7%, and 0.63 against 0.87). It does not meet
-the course's exceptional-profitability point. It is invested on average 40% of days on validation and 37% on
-test. Against FTAL.L held at the same average exposure (the rest in cash), the strategy earned slightly more on
-test (CAGR 5.2% against 4.0%) but with a deeper drawdown (-10.8% against -5.0%) and a lower Sharpe ratio (0.63
-against 0.87). It does not beat the benchmark on that comparison. On validation it was ahead on all three (CAGR
-6.6% against 2.4%, Sharpe 0.85 against 0.39, drawdown -11.7% against -15.6%).
+**The chosen strategy** (chosen in advance, on validation, by Sharpe ratio) is the random forest, refitted every
+year, with a stop-loss at a 10% fall, position sizes cut by expected loss, and fewer new positions while Bank
+Rate rises (sim4). On the test period (from February 2022) it has a smaller drawdown than the total-return
+benchmark FTAL.L but a lower CAGR and a lower Sharpe ratio (5.2% against 10.7%, and 0.63 against 0.87). It does
+not reach the level of profitability that the course treats as exceptional. It is invested on average 40% of
+days on validation and 37% on test. Against FTAL.L held at the same average exposure (the rest in cash), the
+strategy earned slightly more on test (CAGR 5.2% against 4.0%) but with a deeper drawdown (-10.8% against -5.0%)
+and a lower Sharpe ratio (0.63 against 0.87). It does not beat the benchmark on that comparison. On validation
+it was ahead on all three (CAGR 6.6% against 2.4%, Sharpe 0.85 against 0.39, drawdown -11.7% against -15.6%).
 
 **All 16 strategies.** The best strategy on test ranked fifth on validation, so rankings are unstable when the
 signal is this weak. Every strategy pays 0.7% for a round trip.
@@ -170,10 +170,36 @@ skips the tuning, walk-forward and simulation steps.
 Running the simulation again from the saved parquet files took 3 minutes and gave an identical comparison table,
 so the steps after the download are deterministic.
 
-**A fresh download is not the same data.** The clean clone downloaded on 11 Dec. Yahoo revises history and the
-last few days differ, so its results differ from the tables above, which come from the 7 Dec download. Notably,
-the validation ranking of the 16 strategies changed, and a different strategy came first. The conclusions in
-this README rest on the 7 Dec download. This is another sign that the ranking is not stable.
+**Reproducing the published results.** The tables above come from a download on 7 Dec 2026. Free data changes,
+so the repository pins what it can:
+
+- `reference/ftse350_universe.csv` is the constituent list (257 companies, with sectors). A first download uses it
+  by default. Add `--refresh-universe` to get today's list instead.
+- `--end-date 2026-12-04` cuts the download at that day, so later prices and macro releases are left out.
+- `reference/download_fingerprint.csv` holds row counts and checksums per ticker and macro series, with no
+  values. `uv run python scripts/check_download.py` compares your download with it and lists what differs.
+
+```
+uv run python -m ftse_trading.data.local --download --end-date 2026-12-04
+uv run python scripts/check_download.py
+```
+
+What I found when I compared downloads. A download from 11 Dec had the same 257 companies and the same 267
+tickers as the one from 7 Dec, with 3 more trading days at the end. Raw prices, volumes and splits for 2005 to
+2021 did not change. Dividend values changed for 33 tickers (350 rows in all, by under 1% each), and adjusted
+closes shifted by less than 0.01% as a result. Cut at 4 Dec, the fingerprint matches for 239 of 274 tickers and
+series. The 35 that differ are 33 stocks with revised dividends and 2 commodity futures.
+
+I ran the whole chain three ways. The same files from 7 Dec, in a fresh clone, gave an identical comparison
+table, so the code is deterministic. A fresh download cut at 4 Dec did not give the same ranking. The chosen
+strategy came out almost unchanged (validation Sharpe 0.86 against 0.85, test CAGR 5.3% against 5.2%), and the
+ten weakest strategies kept their order. But the six random forest strategies reordered. One of them rose from
+sixth to first on validation (Sharpe 0.66 to 0.88), and another fell from 9.8% to 0.0% test CAGR. **Rankings
+between the random forest strategies are sensitive to small revisions in the free data source.** Run on the
+pinned data, the validation rule would pick a different strategy from the one reported here. I have kept the 7
+Dec results as reported because that is when the choice was made, and I did not choose again after seeing them.
+I did not isolate which revision causes the change. Revised dividends are the only difference I found before the
+last day.
 
 **Databricks.** The same package runs as a bundle (`databricks.yml`, `resources/`). One job downloads the data,
 runs the Lakeflow pipeline (bronze, silver and gold with expectations), checks the tables, builds the feature

@@ -133,3 +133,12 @@ README states this. The chosen strategy stays the one picked on the 7 Dec downlo
 
 Next: user review of M8. Retry Databricks once the limit resets, then unpause the schedule.
 Open: keep the 7 Dec result as the reported one, or freeze a snapshot for reviewers?
+
+## 2026-12-11 Reproduction diagnosis and pinning
+
+Done: compared the 7 and 11 Dec downloads (same universe, same tickers, 3 more days, raw prices unchanged,
+dividends revised for 33 tickers). Added the committed universe, `--end-date`, fingerprints and a compare script,
+with tests (147 pass). The control run gave an identical table. The pinned run at 4 Dec reordered the six random
+forest strategies. README updated, internal labels removed. Schedule stays paused.
+Next: user runs Databricks once on 13 Dec. If it passes, unpause.
+Open: none.
