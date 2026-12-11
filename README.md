@@ -153,13 +153,23 @@ tables and scores the latest date. See `AGENTS.md` for the commands.
 ## Automation and monitoring
 
 - A daily job runs on weekdays after the London close. **The schedule is paused until one manual end-to-end run
-  of the score task succeeds.** Databricks refused to start job runs on 10 Dec, so that run is still to do.
+  succeeds.** Databricks refused to start job runs on 10 and 11 Dec with "Triggering new runs for organization
+  is currently disabled temporarily". This matches the Free Edition compute limit that other users report, but
+  the message does not say so. The final score task and the dashboard have therefore **not run on Databricks**.
+  Evidence that does exist: the earlier daily runs (download, pipeline, checks and features, 7 Dec), the
+  schedule definition in `resources/daily_job.yml`, and the local scheduled mode (`scripts/daily_signals.py`),
+  which runs the same package code.
 - The signal sheet lists every stock every day with the return probability, the probability of a 10% fall, the
   expected loss, an action and a reason. It is published as `outputs/signal_history.csv`.
 - Monitoring checks data freshness, out-of-sample quality over the last 12 months, tail calibration and feature
-  drift. A dashboard shows the signals and the monitoring table. A Telegram message is built and tested but is
-  not connected to a bot.
+  drift. A dashboard definition shows the signals and the monitoring table. It has not been viewed with data.
 - A Dockerfile runs the run-from-file mode. It has not been built yet.
+
+## Future work
+
+- Telegram message. The sender code is in `src/ftse_trading/monitoring/telegram.py`. It is untested against a
+  real bot and no token is set.
+- A regularised gradient boosting challenger, and a generalised Pareto severity model for the tail.
 
 ## Known limitations
 
