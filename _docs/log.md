@@ -115,3 +115,21 @@ notebook top to bottom, check the README against the outputs, and a reproducibil
 
 Open questions: Telegram (the reply left the choice blank, so it stays unconnected). Whether the clean-clone
 check should include the full download (long) or start from saved files.
+
+## 2026-12-11 M8: clean clone, Docker, notebooks
+
+Done:
+- One manual Databricks run was refused again with the same message. The schedule stays paused. The README says
+  plainly that the score task and dashboard have not run on Databricks.
+- Telegram skipped by the user's cut order. The sender code stays untested and is listed as future work.
+- Docker image builds (4 minutes). The snapshot run with the data folder mounted scored the latest date in about 1
+  minute. The entrypoint now uses `--no-dev`.
+- Clean clone with the full download ran end to end in about 46 minutes. Timings and a quick option are in the
+  README. A rerun from saved parquet gave an identical comparison table.
+- Notebooks 00 and 02 to 05 run top to bottom without errors. Outputs hold aggregates only. 142 tests pass.
+
+Found: a fresh download (11 Dec) gives a different validation ranking, so a different strategy comes first. The
+README states this. The chosen strategy stays the one picked on the 7 Dec download (gate 6).
+
+Next: user review of M8. Retry Databricks once the limit resets, then unpause the schedule.
+Open: keep the 7 Dec result as the reported one, or freeze a snapshot for reviewers?
