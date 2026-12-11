@@ -74,10 +74,26 @@ def main() -> None:
     parser.add_argument("--landing", type=Path, default=Path("data/raw/landing"))
     parser.add_argument("--out-dir", type=Path, default=Path("data/interim"))
     parser.add_argument("--download", action="store_true", help="Download before building")
+    parser.add_argument(
+        "--end-date",
+        type=dt.date.fromisoformat,
+        help="Reproduction: cut the download at this day (the published results use 2026-12-04)",
+    )
+    parser.add_argument(
+        "--refresh-universe",
+        action="store_true",
+        help="Download today's constituents instead of the committed list",
+    )
     parser.add_argument("--mode", choices=["auto", "backfill", "daily"], default="auto")
     args = parser.parse_args()
     if args.download:
-        ingest.run(args.landing, args.mode, dt.datetime.now(dt.UTC))
+        ingest.run(
+            args.landing,
+            args.mode,
+            dt.datetime.now(dt.UTC),
+            end_date=args.end_date,
+            refresh_universe=args.refresh_universe,
+        )
     args.out_dir.mkdir(parents=True, exist_ok=True)
     for name, frame in build(args.landing).items():
         frame.to_parquet(args.out_dir / f"{name}.parquet", index=False)

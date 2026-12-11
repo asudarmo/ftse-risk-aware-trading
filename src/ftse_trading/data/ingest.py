@@ -13,6 +13,7 @@ import pandas as pd
 from ftse_trading.data import macro, prices, universe
 
 HISTORY_START = dt.date(2004, 1, 1)
+PINNED_UNIVERSE = Path(__file__).resolve().parents[3] / "reference" / "ftse350_universe.csv"
 DAILY_DAYS = 10
 MAX_MISSING_SHARE = 0.02
 CURRENCY_CHECK_DAY = 0  # Monday
@@ -35,6 +36,18 @@ def days_to_fetch(landing: Path, now: dt.datetime) -> int:
 def latest_universe(landing: Path) -> pd.DataFrame | None:
     files = sorted((landing / "universe").glob("universe_*.csv"))
     return pd.read_csv(files[-1]) if files else None
+
+
+def pinned_universe() -> pd.DataFrame:
+    """The committed constituent list (Wikipedia, CC BY-SA 4.0), see reference/README.md."""
+    return pd.read_csv(PINNED_UNIVERSE)
+
+
+def cut_at(prices_frame: pd.DataFrame, macro_frame: pd.DataFrame, end: dt.date):
+    """Keep what was known on `end`: prices up to that day and macro values published by then."""
+    prices_frame = prices_frame[pd.to_datetime(prices_frame["date"]).dt.date <= end]
+    macro_frame = macro_frame[pd.to_datetime(macro_frame["published_date"]).dt.date <= end]
+    return prices_frame.reset_index(drop=True), macro_frame.reset_index(drop=True)
 
 
 def write(frame: pd.DataFrame, folder: Path, name: str, now: dt.datetime) -> int:
@@ -73,9 +86,19 @@ def fetch_prices(
     return pd.concat([kept, full], ignore_index=True)
 
 
-def run(landing: Path, mode: str = "auto", now: dt.datetime | None = None) -> dict[str, int]:
+def run(
+    landing: Path,
+    mode: str = "auto",
+    now: dt.datetime | None = None,
+    end_date: dt.date | None = None,
+    refresh_universe: bool = False,
+) -> dict[str, int]:
+    """`end_date` pins a reproduction run: a full history cut at that day. By default the first run
+    uses the committed constituent list, and `refresh_universe` downloads today's list instead."""
     now = now or dt.datetime.now(dt.UTC)
     mode = choose_mode(landing) if mode == "auto" else mode
+    if end_date and mode != "backfill":
+        raise ValueError("A fixed end date needs a full download (backfill) into an empty landing")
     daily = mode == "daily"
     days = days_to_fetch(landing, now)
     print(f"Mode: {mode}" + (f", last {days} trading days" if daily else ""))
@@ -83,7 +106,7 @@ def run(landing: Path, mode: str = "auto", now: dt.datetime | None = None) -> di
 
     members = latest_universe(landing)
     if members is None:
-        members = universe.download_universe(now.date())
+        members = universe.download_universe(now.date()) if refresh_universe else pinned_universe()
         counts["universe"] = write(members, landing / "universe", "universe", now)
     elif now.weekday() == CURRENCY_CHECK_DAY:
         changed = universe.changed_currencies(members)
@@ -98,8 +121,10 @@ def run(landing: Path, mode: str = "auto", now: dt.datetime | None = None) -> di
     benchmarks_missing = set(missing) & set(prices.INDEX_TICKERS + prices.US_TICKERS)
     if benchmarks_missing or len(missing) > MAX_MISSING_SHARE * len(tickers):
         raise RuntimeError(f"Too much price data missing: {missing}")
-    counts["prices"] = write(frame, landing / "prices", f"prices_{mode}", now)
-
     series = macro.download_macro(daily=daily, days=days)
+    if end_date:
+        frame, series = cut_at(frame, series, end_date)
+        print(f"Cut at {end_date}: {len(frame)} price rows, {len(series)} macro rows")
+    counts["prices"] = write(frame, landing / "prices", f"prices_{mode}", now)
     counts["macro"] = write(series, landing / "macro", f"macro_{mode}", now)
     return counts
