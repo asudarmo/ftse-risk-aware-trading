@@ -163,7 +163,9 @@ tables and scores the latest date. See `AGENTS.md` for the commands.
   expected loss, an action and a reason. It is published as `outputs/signal_history.csv`.
 - Monitoring checks data freshness, out-of-sample quality over the last 12 months, tail calibration and feature
   drift. A dashboard definition shows the signals and the monitoring table. It has not been viewed with data.
-- A Dockerfile runs the run-from-file mode. It has not been built yet.
+- A Dockerfile runs the run-from-file mode. It builds (about 4 minutes) and a run with the data folder mounted
+  scored the latest date in about 1 minute. Build with `docker build -t ftse-trading .`, then run
+  `docker run --rm -v "$PWD/data:/app/data" -v "$PWD/outputs:/app/outputs" ftse-trading`.
 
 ## Future work
 

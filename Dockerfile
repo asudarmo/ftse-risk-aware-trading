@@ -17,4 +17,4 @@ COPY scripts ./scripts
 COPY outputs/simulation_results.csv ./outputs/simulation_results.csv
 
 # Secrets (FRED key, Telegram token) come from the environment at run time, never from the image.
-ENTRYPOINT ["uv", "run", "python", "scripts/daily_signals.py"]
+ENTRYPOINT ["uv", "run", "--no-dev", "python", "scripts/daily_signals.py"]
