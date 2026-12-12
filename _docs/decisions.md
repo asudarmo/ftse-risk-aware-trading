@@ -452,7 +452,7 @@ monitoring.
 ## 2026-12-11 Pinned reproduction
 
 Decision: a first download uses the committed constituent list in `reference/` by default. `--end-date` cuts the
-download at a fixed day (2026-12-04 for the published run). `reference/download_fingerprint.csv` holds row counts
+download at a fixed day (2026-12-07, the last day of the published run). `reference/download_fingerprint.csv` holds row counts
 and checksums with no values, and `scripts/check_download.py` compares a reviewer's download with it. No snapshot
 of Yahoo data is published.
 
@@ -464,5 +464,6 @@ reproduce the ranking either. The README says so and keeps the 7 Dec results as 
 Alternatives: a frozen snapshot of the data (not allowed by the publication rule), a fixed date for the daily
 job (not needed, it appends).
 
-Note: the committed list was downloaded on 7 Dec 18:13 UTC and the published run has prices to 7 Dec. The fixed
-end date of 4 Dec was chosen by the user, so the pinned run has one trading day fewer than the published one.
+Update (12 Dec, user): the default end date is 7 Dec so it matches the published run, and the fingerprint was
+regenerated. The test run used 4 Dec, one day earlier. The compare script labels expected revisions apart from
+missing tickers and row gaps.

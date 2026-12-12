@@ -15,15 +15,18 @@ same companies. Add `--refresh-universe` to download today's list instead.
 
 ## download_fingerprint.csv
 
-One row per ticker and per macro series, up to 4 Dec 2026: the number of rows, the first and last date, and two
-checksums. One covers the raw prices, volumes and splits. The other covers dividends. There are no price values
-in the file. Yahoo restates dividend history from time to time, so dividends are checked on their own.
+One row per ticker and per macro series, up to 7 Dec 2026: the number of rows, the first and last date, and
+three checksums. One covers the raw prices, volumes and splits except the last 3 days. One covers those last 3
+days, which Yahoo restates. One covers dividends, which Yahoo also restates. There are no price values in the
+file.
 
 To check your own download:
 
 ```
-uv run python -m ftse_trading.data.local --download --end-date 2026-12-04
+uv run python -m ftse_trading.data.local --download --end-date 2026-12-07
 uv run python scripts/check_download.py
 ```
 
-The script lists every ticker or series that differs and says whether rows, prices or dividends differ.
+The script lists every ticker or series that differs and says what differs. It separates expected revisions
+(restated dividends, restated latest days, two futures series, an extra day on markets that close after London)
+from anything that needs a look, such as a missing ticker, a row gap or changed history.

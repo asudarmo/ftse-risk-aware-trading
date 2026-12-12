@@ -14,7 +14,7 @@ def _make(root, name):
     return folder
 
 
-def _landing(tmp_path, close=10.0, dividend=0.5):
+def _landing(tmp_path, close=10.0, dividend=0.5, last=12.0):
     (tmp_path / "prices").mkdir()
     (tmp_path / "macro").mkdir()
     prices = pd.DataFrame(
@@ -24,7 +24,7 @@ def _landing(tmp_path, close=10.0, dividend=0.5):
             "open": 1.0,
             "high": 2.0,
             "low": 0.5,
-            "close": [close, 11.0, 12.0, 13.0],
+            "close": [close, 11.0, last, 13.0],
             "volume": 100.0,
             "dividends": [0.0, dividend, 0.0, 0.0],
             "stock_splits": 0.0,
@@ -67,16 +67,43 @@ def test_committed_universe_is_the_default_and_has_the_expected_columns():
 
 def test_fingerprint_ignores_rows_after_the_end_and_matches_itself(tmp_path):
     landing = _landing(tmp_path)
-    mine = fingerprint.fingerprint(landing, dt.date(2026, 12, 4))
+    mine = fingerprint.fingerprint(landing, dt.date(2026, 12, 4), recent=1)
     price = mine[mine["kind"] == "price"].iloc[0]
     assert price["rows"] == 3 and price["last_date"] == "2026-12-04"
     assert mine[mine["kind"] == "macro"].iloc[0]["rows"] == 1
     assert fingerprint.compare(mine, mine).empty
 
 
-def test_fingerprint_reports_which_kind_of_field_differs(tmp_path):
-    a = fingerprint.fingerprint(_landing(_make(tmp_path, "a")), dt.date(2026, 12, 4))
-    b = fingerprint.fingerprint(_landing(_make(tmp_path, "b"), dividend=0.6), dt.date(2026, 12, 4))
-    c = fingerprint.fingerprint(_landing(_make(tmp_path, "c"), close=10.5), dt.date(2026, 12, 4))
-    assert fingerprint.compare(b, a)["difference"].tolist() == ["dividends differ"]
-    assert fingerprint.compare(c, a)["difference"].tolist() == ["prices or values differ"]
+def _fp(tmp_path, name, **kwargs):
+    return fingerprint.fingerprint(
+        _landing(_make(tmp_path, name), **kwargs), dt.date(2026, 12, 4), recent=1
+    )
+
+
+def test_revised_dividends_and_latest_day_are_expected(tmp_path):
+    a = _fp(tmp_path, "a")
+    dividends = fingerprint.compare(_fp(tmp_path, "b", dividend=0.6), a)
+    assert dividends[["difference", "status"]].values.tolist() == [["dividends differ", "expected"]]
+    latest = fingerprint.compare(_fp(tmp_path, "c", last=12.5), a)
+    assert latest[["difference", "status"]].values.tolist() == [["latest days differ", "expected"]]
+
+
+def test_changed_history_and_row_gaps_need_a_look(tmp_path):
+    a = _fp(tmp_path, "a")
+    history = fingerprint.compare(_fp(tmp_path, "b", close=10.5), a)
+    assert history[["difference", "status"]].values.tolist() == [
+        ["prices or values differ", "check"]
+    ]
+    short = a.copy()
+    short.loc[short["kind"] == "price", "rows"] = 2
+    assert fingerprint.compare(short, a)["status"].tolist() == ["check"]
+    assert fingerprint.compare(a.iloc[1:], a)["difference"].tolist() == ["missing in your download"]
+
+
+def test_the_two_restated_futures_are_expected(tmp_path):
+    a = _fp(tmp_path, "a")
+    a.loc[a["kind"] == "price", "name"] = "BZ=F"
+    changed = a.copy()
+    changed.loc[changed["kind"] == "price", "checksum_main"] = "other"
+    result = fingerprint.compare(changed, a)
+    assert result["status"].tolist() == ["expected"]

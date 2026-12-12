@@ -1,6 +1,6 @@
 """Compare your download with the published row counts and checksums (no values).
 
-Run after `uv run python -m ftse_trading.data.local --download --end-date 2026-12-04`:
+Run after `uv run python -m ftse_trading.data.local --download --end-date 2026-12-07`:
 `uv run python scripts/check_download.py`
 """
 

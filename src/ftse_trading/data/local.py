@@ -77,7 +77,7 @@ def main() -> None:
     parser.add_argument(
         "--end-date",
         type=dt.date.fromisoformat,
-        help="Reproduction: cut the download at this day (the published results use 2026-12-04)",
+        help="Reproduction: cut the download at this day (the published results use 2026-12-07)",
     )
     parser.add_argument(
         "--refresh-universe",

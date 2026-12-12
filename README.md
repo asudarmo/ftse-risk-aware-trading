@@ -175,31 +175,38 @@ so the repository pins what it can:
 
 - `reference/ftse350_universe.csv` is the constituent list (257 companies, with sectors). A first download uses it
   by default. Add `--refresh-universe` to get today's list instead.
-- `--end-date 2026-12-04` cuts the download at that day, so later prices and macro releases are left out.
+- `--end-date 2026-12-07` cuts the download at that day, so later prices and macro releases are left out.
 - `reference/download_fingerprint.csv` holds row counts and checksums per ticker and macro series, with no
   values. `uv run python scripts/check_download.py` compares your download with it and lists what differs.
 
 ```
-uv run python -m ftse_trading.data.local --download --end-date 2026-12-04
+uv run python -m ftse_trading.data.local --download --end-date 2026-12-07
 uv run python scripts/check_download.py
 ```
 
 What I found when I compared downloads. A download from 11 Dec had the same 257 companies and the same 267
 tickers as the one from 7 Dec, with 3 more trading days at the end. Raw prices, volumes and splits for 2005 to
 2021 did not change. Dividend values changed for 33 tickers (350 rows in all, by under 1% each), and adjusted
-closes shifted by less than 0.01% as a result. Cut at 4 Dec, the fingerprint matches for 239 of 274 tickers and
-series. The 35 that differ are 33 stocks with revised dividends and 2 commodity futures.
+closes shifted by less than 0.01% as a result. The latest days were restated too, mostly volume. Cut at 7 Dec,
+the fingerprint check on the 11 Dec download finds nothing that needs a look. 20 of 274 tickers and series match
+exactly, and 254 differ only in ways it labels as expected: restated dividends, restated latest days, two futures
+series that Yahoo restates, and one extra day for markets that close after London.
 
 I ran the whole chain three ways. The same files from 7 Dec, in a fresh clone, gave an identical comparison
-table, so the code is deterministic. A fresh download cut at 4 Dec did not give the same ranking. The chosen
-strategy came out almost unchanged (validation Sharpe 0.86 against 0.85, test CAGR 5.3% against 5.2%), and the
-ten weakest strategies kept their order. But the six random forest strategies reordered. One of them rose from
-sixth to first on validation (Sharpe 0.66 to 0.88), and another fell from 9.8% to 0.0% test CAGR. **Rankings
-between the random forest strategies are sensitive to small revisions in the free data source.** Run on the
-pinned data, the validation rule would pick a different strategy from the one reported here. I have kept the 7
-Dec results as reported because that is when the choice was made, and I did not choose again after seeing them.
-I did not isolate which revision causes the change. Revised dividends are the only difference I found before the
-last day.
+table, so the code is deterministic. A fresh download cut at 4 Dec (the end date I used for the test, one day
+earlier than the published run) did not give the same ranking.
+
+- **The chosen strategy is robust to the revisions.** Validation Sharpe ratio 0.85 against 0.86, and test CAGR
+  5.2% against 5.3%. The ten weakest strategies also kept their order.
+- **The random forest strategies are not.** Revisions that moved adjusted closes by under 0.01% changed their
+  ranks and their test results a lot. One rose from sixth to first on validation (Sharpe 0.66 to 0.88), and
+  another fell from 9.8% to 0.0% test CAGR. Their spread, including the best test result, is mostly noise.
+- Run on the pinned data, the validation rule would pick a different strategy from the one reported here. I kept
+  the 7 Dec results as reported because that is when the choice was made, and I did not choose again after seeing
+  the new ones. I did not isolate which revision causes the change.
+
+A stability check like this, rerunning on slightly revised data, is a better way to choose a strategy than
+validation rank alone.
 
 **Databricks.** The same package runs as a bundle (`databricks.yml`, `resources/`). One job downloads the data,
 runs the Lakeflow pipeline (bronze, silver and gold with expectations), checks the tables, builds the feature
