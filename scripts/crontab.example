@@ -1,0 +1,8 @@
+# Weekday run after the London close, from saved files. Edit REPO, then install with: crontab scripts/crontab.example
+# 1. download the latest days and rebuild silver and gold  2. build features  3. score, update the paper portfolio,
+# check health and print the message. Add --send to the last command to send the Telegram message (not tested).
+# The log is data/daily.log (git-ignored). CRON_TZ is read by cronie and Vixie cron. On other crons, set the hour
+# for your own time zone.
+CRON_TZ=Europe/London
+REPO=/path/to/FTSE_Risk_Aware_Trading
+30 18 * * 1-5 cd $REPO && { uv run python -m ftse_trading.data.local --download && uv run python -m ftse_trading.features.build && uv run python scripts/daily_signals.py; } >> data/daily.log 2>&1

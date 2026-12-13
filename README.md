@@ -212,6 +212,14 @@ earlier than the published run) did not give the same ranking.
 A stability check like this, rerunning on slightly revised data, is a better way to choose a strategy than
 validation rank alone.
 
+**Scheduled run from files.** `scripts/crontab.example` has a weekday 18:30 London entry for cron. It downloads the
+latest days, builds the features and scores the latest date, and logs to `data/daily.log`. On Windows, the same
+chain as a Task Scheduler task (set the folder first, and the time is your computer's local time):
+
+```
+schtasks /create /tn "ftse-daily" /sc weekly /d MON,TUE,WED,THU,FRI /st 18:30 /tr "cmd /c cd /d C:\path\to\FTSE_Risk_Aware_Trading && (uv run python -m ftse_trading.data.local --download && uv run python -m ftse_trading.features.build && uv run python scripts\daily_signals.py) >> data\daily.log 2>&1"
+```
+
 **Databricks.** The same package runs as a bundle (`databricks.yml`, `resources/`). One job downloads the data,
 runs the Lakeflow pipeline (bronze, silver and gold with expectations), checks the tables, builds the feature
 tables and scores the latest date. See `AGENTS.md` for the commands.
@@ -224,7 +232,8 @@ tables and scores the latest date. See `AGENTS.md` for the commands.
   the message does not say so. The final score task and the dashboard have therefore **not run on Databricks**.
   Evidence that does exist: the earlier daily runs (download, pipeline, checks and features, 7 Dec), the
   schedule definition in `resources/daily_job.yml`, and the local script `scripts/daily_signals.py`, which scores
-  the latest date with the same package code. I ran it by hand and in Docker. No cron entry is committed.
+  the latest date with the same package code. I ran it by hand and in Docker. A cron entry and a Windows `schtasks` line for it are in `scripts/crontab.example`
+  and "How to run it". I have not left either scheduled on my machine.
 - The signal sheet lists every stock every day with the return probability, the probability of a 10% fall, the
   expected loss, an action and a reason. It is published as `outputs/signal_history.csv`.
 - Monitoring checks data freshness, out-of-sample quality over the last 12 months, tail calibration and feature
@@ -304,7 +313,7 @@ one point. "Claimed" means I built it and ran it. Where something did not run, t
 |---|---|---|
 | Scripts and one workflow notebook | Logic is in the package `src/ftse_trading/` with entry points in `scripts/`. `notebooks/00_workflow.ipynb` runs download, features, models, simulation and the latest signals | Yes |
 | Dependencies managed | `pyproject.toml` and `uv.lock`, installed with `uv sync` | Yes |
-| Re-runnable on a schedule for the latest data | `scripts/daily_signals.py` scores the latest date. I ran it by hand and in Docker. The Databricks schedule in `resources/daily_job.yml` is defined and deployed but paused, and has never fired, because Databricks refused to start runs on 10 and 11 Dec. The refusal does not name a cause, and it matches the Free Edition limit that other users report. No cron entry is committed | Yes |
+| Re-runnable on a schedule for the latest data | `scripts/daily_signals.py` scores the latest date. I ran it by hand and in Docker. The Databricks schedule in `resources/daily_job.yml` is defined and deployed but paused, and has never fired, because Databricks refused to start runs on 10 and 11 Dec. The refusal does not name a cause, and it matches the Free Edition limit that other users report. For a local schedule, `scripts/crontab.example` has the cron entry and "How to run it" has the `schtasks` line. The commands are the ones I ran by hand, and I did not leave a schedule running | Yes |
 | Two run modes | Download (`data.local --download`) or saved parquet files. See "How to run it" | Yes |
 | Incremental loading | Daily downloads of the last 10 trading days in `src/ftse_trading/data/ingest.py`, merged on ticker and date by `create_auto_cdc_flow` in `pipelines/ftse_pipeline.py`, into Delta tables. Locally, `merge_landing` in `src/ftse_trading/data/local.py` keeps the newest row | Yes |
 
