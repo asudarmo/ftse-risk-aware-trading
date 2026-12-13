@@ -31,7 +31,7 @@ def main() -> None:
     macro = pd.read_parquet(data_dir / "features_macro.parquet", columns=["published_date"])
     health = checks.freshness(
         pd.Timestamp(today["date"].iloc[0]),
-        pd.Timestamp(macro["published_date"].max()),
+        checks.latest_published(macro["published_date"], pd.Timestamp(dt.date.today())),
         pd.Timestamp(dt.date.today()),
     )
     walkforward = pd.read_parquet(

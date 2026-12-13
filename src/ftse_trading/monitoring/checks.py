@@ -31,6 +31,13 @@ def psi(reference: np.ndarray, recent: np.ndarray, bins: int = 10) -> float:
     return float(((b - a) * np.log(b / a)).sum())
 
 
+def latest_published(dates: pd.Series, today: pd.Timestamp) -> pd.Timestamp:
+    """The latest publication date on or before `today`. Release dates are worked out in advance,
+    so the table also holds dates that are still to come, and those are not news yet."""
+    published = pd.to_datetime(dates)
+    return published[published <= today.normalize()].max()
+
+
 def freshness(latest_price: pd.Timestamp, latest_macro: pd.Timestamp, today: pd.Timestamp) -> dict:
     price_age = int((today - latest_price).days)
     macro_age = int((today - latest_macro).days)

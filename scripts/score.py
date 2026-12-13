@@ -95,8 +95,9 @@ spark.createDataFrame(sheet_all, SIGNAL_SCHEMA).write.mode("overwrite").option(
     "overwriteSchema", "true"
 ).saveAsTable(f"{schema}.signals")
 
+now = pd.Timestamp.today()
 health = checks.freshness(
-    pd.Timestamp(latest), pd.Timestamp(macro_rows["published_date"].max()), pd.Timestamp.today()
+    pd.Timestamp(latest), checks.latest_published(macro_rows["published_date"], now), now
 )
 health["rate_regime_rising"] = bool(rising.iloc[-1] == 1)
 health["model_trained_through"] = bundle["trained_through"]

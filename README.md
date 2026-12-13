@@ -236,8 +236,10 @@ tables and scores the latest date. See `AGENTS.md` for the commands.
   and "How to run it". I have not left either scheduled on my machine.
 - The signal sheet lists every stock every day with the return probability, the probability of a 10% fall, the
   expected loss, an action and a reason. It is published as `outputs/signal_history.csv`.
-- Monitoring checks data freshness, out-of-sample quality over the last 12 months, tail calibration and feature
-  drift. A dashboard definition shows the signals and the monitoring table. It has not been viewed with data.
+- On Databricks, the monitoring table holds data freshness, the rate regime and the date the models were trained
+  through. The out-of-sample AUC, hit rate, tail calibration and feature drift checks over the last 12 months run
+  in the local script (`scripts/daily_signals.py`), because they need the walk-forward history. A dashboard
+  shows the signals and the monitoring table.
 - A Dockerfile runs the run-from-file mode. It builds (about 4 minutes) and a run with the data folder mounted
   scored the latest date in about 1 minute. Build with `docker build -t ftse-trading .`, then run
   `docker run --rm -v "$PWD/data:/app/data" -v "$PWD/outputs:/app/outputs" ftse-trading`.
@@ -323,7 +325,7 @@ one point. "Claimed" means I built it and ran it. Where something did not run, t
 |---|---|---|
 | Modular, commented code | `src/ftse_trading/` in modules, with 151 tests in `tests/` and a CI workflow in `.github/workflows/ci.yml` | Yes |
 | Broker API | Nothing places orders. The portfolio is on paper | No |
-| Monitoring | `src/ftse_trading/monitoring/checks.py` (freshness, quality, drift), the `signals` and `monitoring` tables written by `scripts/score.py`, and `dashboards/signals.lvdash.json`. The dashboard has never run with data because the score task did not run on Databricks. The Telegram sender is untested | Yes |
+| Monitoring | `src/ftse_trading/monitoring/checks.py` (freshness, quality, drift) and `scripts/daily_signals.py`, which runs all checks locally. On Databricks, `scripts/score.py` writes the `signals` and `monitoring` tables, and the monitoring table has freshness, the rate regime and the model date only. The dashboard is `dashboards/signals.lvdash.json`. The Telegram sender is untested | Yes |
 | Containerisation | `Dockerfile`. The image was built and a run scored the latest date | Yes |
 | Cloud deployment | Databricks Asset Bundle (`databricks.yml`, `resources/`), the Lakeflow pipeline `pipelines/ftse_pipeline.py` and the feature store (`scripts/build_features.py`). The daily job ran there on 7 Dec. The final score task did not run, because of the free-tier limit above | Yes |
 | Subjective bonus | For the reviewer to decide | No |

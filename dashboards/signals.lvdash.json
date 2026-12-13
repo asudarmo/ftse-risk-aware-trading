@@ -46,7 +46,12 @@
               ]
             }
           },
-          "position": {"x": 0, "y": 0, "width": 6, "height": 2}
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 2
+          }
         },
         {
           "widget": {
@@ -56,7 +61,12 @@
                 "name": "main_query",
                 "query": {
                   "datasetName": "health",
-                  "fields": [{"name": "price_age_days", "expression": "`price_age_days`"}],
+                  "fields": [
+                    {
+                      "name": "price_age_days",
+                      "expression": "`price_age_days`"
+                    }
+                  ],
                   "disaggregated": true
                 }
               }
@@ -65,12 +75,23 @@
               "version": 2,
               "widgetType": "counter",
               "encodings": {
-                "value": {"fieldName": "price_age_days", "displayName": "Days since the latest price"}
+                "value": {
+                  "fieldName": "price_age_days",
+                  "displayName": "Days since the latest price"
+                }
               },
-              "frame": {"showTitle": true, "title": "Data freshness"}
+              "frame": {
+                "showTitle": true,
+                "title": "Data freshness"
+              }
             }
           },
-          "position": {"x": 0, "y": 2, "width": 2, "height": 3}
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
         },
         {
           "widget": {
@@ -81,10 +102,22 @@
                 "query": {
                   "datasetName": "health",
                   "fields": [
-                    {"name": "latest_price_date", "expression": "`latest_price_date`"},
-                    {"name": "fresh", "expression": "`fresh`"},
-                    {"name": "rate_regime_rising", "expression": "`rate_regime_rising`"},
-                    {"name": "model_trained_through", "expression": "`model_trained_through`"}
+                    {
+                      "name": "latest_price_date",
+                      "expression": "`latest_price_date`"
+                    },
+                    {
+                      "name": "fresh",
+                      "expression": "`fresh`"
+                    },
+                    {
+                      "name": "rate_regime_rising",
+                      "expression": "`rate_regime_rising`"
+                    },
+                    {
+                      "name": "model_trained_through",
+                      "expression": "`model_trained_through`"
+                    }
                   ],
                   "disaggregated": true
                 }
@@ -95,16 +128,96 @@
               "widgetType": "table",
               "encodings": {
                 "columns": [
-                  {"fieldName": "latest_price_date", "displayName": "Latest price date"},
-                  {"fieldName": "fresh", "displayName": "Fresh"},
-                  {"fieldName": "rate_regime_rising", "displayName": "Bank Rate rising"},
-                  {"fieldName": "model_trained_through", "displayName": "Models trained through"}
+                  {
+                    "fieldName": "latest_price_date",
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "type": "string",
+                    "displayAs": "string",
+                    "visible": true,
+                    "order": 0,
+                    "title": "latest_price_date",
+                    "allowSearch": false,
+                    "alignContent": "left",
+                    "allowHTML": false,
+                    "highlightLinks": false,
+                    "useMonospaceFont": false,
+                    "preserveWhitespace": false,
+                    "displayName": "Latest price date"
+                  },
+                  {
+                    "fieldName": "fresh",
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "type": "boolean",
+                    "displayAs": "boolean",
+                    "visible": true,
+                    "order": 1,
+                    "title": "fresh",
+                    "allowSearch": false,
+                    "alignContent": "left",
+                    "allowHTML": false,
+                    "highlightLinks": false,
+                    "useMonospaceFont": false,
+                    "preserveWhitespace": false,
+                    "displayName": "Fresh"
+                  },
+                  {
+                    "fieldName": "rate_regime_rising",
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "type": "boolean",
+                    "displayAs": "boolean",
+                    "visible": true,
+                    "order": 2,
+                    "title": "rate_regime_rising",
+                    "allowSearch": false,
+                    "alignContent": "left",
+                    "allowHTML": false,
+                    "highlightLinks": false,
+                    "useMonospaceFont": false,
+                    "preserveWhitespace": false,
+                    "displayName": "Bank Rate rising"
+                  },
+                  {
+                    "fieldName": "model_trained_through",
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "type": "string",
+                    "displayAs": "string",
+                    "visible": true,
+                    "order": 3,
+                    "title": "model_trained_through",
+                    "allowSearch": false,
+                    "alignContent": "left",
+                    "allowHTML": false,
+                    "highlightLinks": false,
+                    "useMonospaceFont": false,
+                    "preserveWhitespace": false,
+                    "displayName": "Models trained through"
+                  }
                 ]
               },
-              "frame": {"showTitle": true, "title": "Monitoring"}
+              "frame": {
+                "showTitle": true,
+                "title": "Monitoring"
+              }
             }
           },
-          "position": {"x": 2, "y": 2, "width": 4, "height": 3}
+          "position": {
+            "x": 2,
+            "y": 2,
+            "width": 4,
+            "height": 3
+          }
         },
         {
           "widget": {
@@ -115,12 +228,30 @@
                 "query": {
                   "datasetName": "latest_signals",
                   "fields": [
-                    {"name": "ticker", "expression": "`ticker`"},
-                    {"name": "probability", "expression": "`probability`"},
-                    {"name": "tail_probability", "expression": "`tail_probability`"},
-                    {"name": "expected_loss", "expression": "`expected_loss`"},
-                    {"name": "action", "expression": "`action`"},
-                    {"name": "reason", "expression": "`reason`"}
+                    {
+                      "name": "ticker",
+                      "expression": "`ticker`"
+                    },
+                    {
+                      "name": "probability",
+                      "expression": "`probability`"
+                    },
+                    {
+                      "name": "tail_probability",
+                      "expression": "`tail_probability`"
+                    },
+                    {
+                      "name": "expected_loss",
+                      "expression": "`expected_loss`"
+                    },
+                    {
+                      "name": "action",
+                      "expression": "`action`"
+                    },
+                    {
+                      "name": "reason",
+                      "expression": "`reason`"
+                    }
                   ],
                   "disaggregated": true
                 }
@@ -131,18 +262,137 @@
               "widgetType": "table",
               "encodings": {
                 "columns": [
-                  {"fieldName": "ticker", "displayName": "Ticker"},
-                  {"fieldName": "probability", "displayName": "Probability of beating the index"},
-                  {"fieldName": "tail_probability", "displayName": "Probability of a 10% fall"},
-                  {"fieldName": "expected_loss", "displayName": "Expected tail loss"},
-                  {"fieldName": "action", "displayName": "Action"},
-                  {"fieldName": "reason", "displayName": "Reason"}
+                  {
+                    "fieldName": "ticker",
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "type": "string",
+                    "displayAs": "string",
+                    "visible": true,
+                    "order": 0,
+                    "title": "ticker",
+                    "allowSearch": false,
+                    "alignContent": "left",
+                    "allowHTML": false,
+                    "highlightLinks": false,
+                    "useMonospaceFont": false,
+                    "preserveWhitespace": false,
+                    "displayName": "Ticker"
+                  },
+                  {
+                    "fieldName": "probability",
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "type": "float",
+                    "displayAs": "number",
+                    "visible": true,
+                    "order": 1,
+                    "title": "probability",
+                    "allowSearch": false,
+                    "alignContent": "right",
+                    "allowHTML": false,
+                    "highlightLinks": false,
+                    "useMonospaceFont": false,
+                    "preserveWhitespace": false,
+                    "displayName": "Probability of beating the index",
+                    "numberFormat": "0.000"
+                  },
+                  {
+                    "fieldName": "tail_probability",
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "type": "float",
+                    "displayAs": "number",
+                    "visible": true,
+                    "order": 2,
+                    "title": "tail_probability",
+                    "allowSearch": false,
+                    "alignContent": "right",
+                    "allowHTML": false,
+                    "highlightLinks": false,
+                    "useMonospaceFont": false,
+                    "preserveWhitespace": false,
+                    "displayName": "Probability of a 10% fall",
+                    "numberFormat": "0.000"
+                  },
+                  {
+                    "fieldName": "expected_loss",
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "type": "float",
+                    "displayAs": "number",
+                    "visible": true,
+                    "order": 3,
+                    "title": "expected_loss",
+                    "allowSearch": false,
+                    "alignContent": "right",
+                    "allowHTML": false,
+                    "highlightLinks": false,
+                    "useMonospaceFont": false,
+                    "preserveWhitespace": false,
+                    "displayName": "Expected tail loss",
+                    "numberFormat": "0.0000"
+                  },
+                  {
+                    "fieldName": "action",
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "type": "string",
+                    "displayAs": "string",
+                    "visible": true,
+                    "order": 4,
+                    "title": "action",
+                    "allowSearch": false,
+                    "alignContent": "left",
+                    "allowHTML": false,
+                    "highlightLinks": false,
+                    "useMonospaceFont": false,
+                    "preserveWhitespace": false,
+                    "displayName": "Action"
+                  },
+                  {
+                    "fieldName": "reason",
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "type": "string",
+                    "displayAs": "string",
+                    "visible": true,
+                    "order": 5,
+                    "title": "reason",
+                    "allowSearch": false,
+                    "alignContent": "left",
+                    "allowHTML": false,
+                    "highlightLinks": false,
+                    "useMonospaceFont": false,
+                    "preserveWhitespace": false,
+                    "displayName": "Reason"
+                  }
                 ]
               },
-              "frame": {"showTitle": true, "title": "Latest signals"}
+              "frame": {
+                "showTitle": true,
+                "title": "Latest signals"
+              }
             }
           },
-          "position": {"x": 0, "y": 5, "width": 6, "height": 6}
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 6,
+            "height": 6
+          }
         },
         {
           "widget": {
@@ -153,9 +403,18 @@
                 "query": {
                   "datasetName": "actions_by_day",
                   "fields": [
-                    {"name": "date", "expression": "`date`"},
-                    {"name": "action", "expression": "`action`"},
-                    {"name": "sum(stocks)", "expression": "SUM(`stocks`)"}
+                    {
+                      "name": "date",
+                      "expression": "`date`"
+                    },
+                    {
+                      "name": "action",
+                      "expression": "`action`"
+                    },
+                    {
+                      "name": "sum(stocks)",
+                      "expression": "SUM(`stocks`)"
+                    }
                   ],
                   "disaggregated": false
                 }
@@ -165,14 +424,40 @@
               "version": 3,
               "widgetType": "bar",
               "encodings": {
-                "x": {"fieldName": "date", "scale": {"type": "temporal"}, "displayName": "Date"},
-                "y": {"fieldName": "sum(stocks)", "scale": {"type": "quantitative"}, "displayName": "Stocks"},
-                "color": {"fieldName": "action", "scale": {"type": "categorical"}, "displayName": "Action"}
+                "x": {
+                  "fieldName": "date",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "displayName": "Date"
+                },
+                "y": {
+                  "fieldName": "sum(stocks)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Stocks"
+                },
+                "color": {
+                  "fieldName": "action",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Action"
+                }
               },
-              "frame": {"showTitle": true, "title": "Signals by day"}
+              "frame": {
+                "showTitle": true,
+                "title": "Signals by day"
+              }
             }
           },
-          "position": {"x": 0, "y": 11, "width": 6, "height": 5}
+          "position": {
+            "x": 0,
+            "y": 11,
+            "width": 6,
+            "height": 5
+          }
         }
       ]
     }

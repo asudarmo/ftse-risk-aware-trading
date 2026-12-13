@@ -161,3 +161,13 @@ def test_a_telegram_error_does_not_leak_the_token(monkeypatch):
     with pytest.raises(RuntimeError) as error:
         telegram.send("hello")
     assert "SECRET-TOKEN" not in str(error.value)
+
+
+def test_macro_freshness_ignores_publication_dates_after_the_run_date():
+    today = pd.Timestamp("2026-12-13 22:00")
+    dates = pd.Series(["2026-12-10", "2026-12-11", "2026-12-14", "2026-12-15"])
+    latest = checks.latest_published(dates, today)
+    assert latest == pd.Timestamp("2026-12-11")
+    health = checks.freshness(pd.Timestamp("2026-12-11"), latest, today.normalize())
+    assert health["macro_age_days"] == 2
+    assert health["latest_macro_date"] == "2026-12-11"
