@@ -124,6 +124,10 @@ licensed data vendor.
   plus 0.1% on purchases and 0.1% on sales, stops on closes only, at most 5 positions and a decision every 20
   trading days. Every setting is chosen on validation. The benchmark is the total-return tracker FTAL.L, never
   the price index.
+- **Quick vectorised check.** `simulation/vector.py` approximates sim1 in a few lines: every 20th date it buys the
+  top 5 and holds them for 20 days, less the round trip cost, with no stops. Its results
+  (`outputs/vectorised_sim1.csv`) are rougher than the exact simulation and differ from it, for example for the
+  random forest on test. The exact simulation is the reference.
 
 Every data, model and strategy choice, with the alternatives, is in `_docs/decisions.md`. Notebooks explain each
 step. Start with `notebooks/00_workflow.ipynb`.
@@ -219,8 +223,8 @@ tables and scores the latest date. See `AGENTS.md` for the commands.
   is currently disabled temporarily". This matches the Free Edition compute limit that other users report, but
   the message does not say so. The final score task and the dashboard have therefore **not run on Databricks**.
   Evidence that does exist: the earlier daily runs (download, pipeline, checks and features, 7 Dec), the
-  schedule definition in `resources/daily_job.yml`, and the local scheduled mode (`scripts/daily_signals.py`),
-  which runs the same package code.
+  schedule definition in `resources/daily_job.yml`, and the local script `scripts/daily_signals.py`, which scores
+  the latest date with the same package code. I ran it by hand and in Docker. No cron entry is committed.
 - The signal sheet lists every stock every day with the return probability, the probability of a 10% fall, the
   expected loss, an action and a reason. It is published as `outputs/signal_history.csv`.
 - Monitoring checks data freshness, out-of-sample quality over the last 12 months, tail calibration and feature
@@ -234,6 +238,89 @@ tables and scores the latest date. See `AGENTS.md` for the commands.
 - Telegram message. The sender code is in `src/ftse_trading/monitoring/telegram.py`. It is untested against a
   real bot and no token is set.
 - A regularised gradient boosting challenger, and a generalised Pareto severity model for the tail.
+- Improvement ideas from the deep dive (`outputs/deep_dive_*.csv`). Test whether a longer hold or a larger
+  rank buffer lowers turnover, since costs take a large share of the gain. Add delisted companies from a paid
+  source to remove survivorship bias. Average several random forests over different seeds and data revisions to
+  steady the ranking. Look at the rate regime in more detail, because the filter cuts exposure to under 40% of
+  days.
+
+## Course requirements
+
+The rubric is at https://github.com/DataTalksClub/stock-markets-analytics-zoomcamp/tree/main/projects. Each row is
+one point. "Claimed" means I built it and ran it. Where something did not run, the Evidence cell says why.
+
+### 1. Problem description (4)
+
+| Criterion | Evidence | Claimed |
+|---|---|---|
+| Brief description of the problem | The first paragraphs of this README and the section "Problem and product" | Yes |
+| Context and end goal | "Problem and product": a daily signal sheet and a paper portfolio, with a person making the decisions. `src/ftse_trading/signals/daily.py`, `outputs/signal_history.csv` | Yes |
+| New problem definition | FTSE 350 stocks, 20 trading days, against the FTSE All-Share, with Bank of England rate regimes and a tail-risk overlay. See "Method" and `_docs/decisions.md` | Yes |
+| Steps, findings and how to reproduce | "Results in brief", "Method" and "How to run it", with timings, `reference/` and `scripts/check_download.py` | Yes |
+
+### 2. Data sources (4)
+
+| Criterion | Evidence | Claimed |
+|---|---|---|
+| Course sources and features | yfinance prices in `src/ftse_trading/data/prices.py`, FRED in `src/ftse_trading/data/fred.py`, and TA-Lib features in `src/ftse_trading/features/stock.py` | Yes |
+| 20+ new features with descriptions | 119 new features in `NEW_FEATURES` in `src/ftse_trading/features/sets.py`, 255 features in all. Described in `_docs/data-dictionary.md` | Yes |
+| New data source | Bank of England (`src/ftse_trading/data/boe.py`) and ONS (`src/ftse_trading/data/ons.py`), with notes in `_docs/data-sources.md` | Yes |
+| More than 1 million records | 1,216,791 stock-days for 257 stocks in the gold table (counted from `data/interim/gold_prices_daily.parquet`, which is not published) | Yes |
+
+### 3. Data transformations and EDA (3)
+
+| Criterion | Evidence | Claimed |
+|---|---|---|
+| One data frame with feature sets | `src/ftse_trading/features/build.py` builds one table, and `src/ftse_trading/features/sets.py` defines TO_PREDICT, NUMERIC, DUMMIES and the other sets | Yes |
+| 5+ new transformed features | Sector dummies, rate-regime dummies, date dummies, within-date ranks and macro changes. `sets.py` and `src/ftse_trading/features/variants.py` | Yes |
+| Exploratory data analysis | `notebooks/02_features_eda.ipynb` describes the target and tests features against it, with charts in `outputs/eda_*.png` | Yes |
+
+### 4. Modelling (5)
+
+| Criterion | Evidence | Claimed |
+|---|---|---|
+| A lecture model | Random forest and decision tree in `src/ftse_trading/models/estimators.py` | Yes |
+| More than one lecture model | The same file, compared in `notebooks/03_return_models.ipynb` and `outputs/model_comparison.csv` | Yes |
+| Custom decision rule | `pick_threshold` in `src/ftse_trading/models/evaluate.py` picks the probability threshold that gains most after the 0.7% round trip cost | Yes |
+| Hyperparameter tuning | `src/ftse_trading/models/train.py` tunes on expanding folds with a 20-trading-day gap (`folds` in `src/ftse_trading/models/data.py`) | Yes |
+| New models | Logistic regression and XGBoost in `estimators.py`, plus the tail-risk models in `src/ftse_trading/risk/tail.py` | Yes |
+
+### 5. Trading simulation (8)
+
+| Criterion | Evidence | Claimed |
+|---|---|---|
+| Vectorised simulation | `src/ftse_trading/simulation/vector.py` and `outputs/vectorised_sim1.csv`. It is approximate and was added last, so the exact simulation is the reference | Yes |
+| Two or more strategies | sim1 to sim4 for each prediction set, 16 strategies in all. `src/ftse_trading/simulation/run.py` and `outputs/strategy_comparison.csv` | Yes |
+| Exact simulation with reinvestment | `src/ftse_trading/simulation/engine.py`: day by day, dividends reinvested, costs, at most 5 positions | Yes |
+| Profitability against the benchmark | CAGR, Sharpe ratio and maximum drawdown against FTAL.L total return, in "Results in brief", `outputs/strategy_comparison.csv` and `outputs/exposure_matched_benchmark.csv`. Rolling returns were not built | Yes |
+| Risk management | Stop-loss at a 10% fall, sizing by expected loss and an avoid rule for the riskiest tenth, in `engine.py` and `src/ftse_trading/risk/sizing.py` | Yes |
+| New strategy | At most 5 positions, a decision every 20 days and a Bank Rate regime filter (sim4) | Yes |
+| Exceptional profitability | The chosen strategy lagged FTAL.L on test CAGR and Sharpe ratio. See "Results in brief" | No |
+| Deep dive with improvement ideas | `src/ftse_trading/simulation/deepdive.py` and `outputs/deep_dive_sector.csv`, `deep_dive_year.csv` and `deep_dive_regime.csv`. Improvement ideas are under "Future work". I did not debug individual wrong predictions | Yes |
+
+### 6. Automation (5)
+
+| Criterion | Evidence | Claimed |
+|---|---|---|
+| Scripts and one workflow notebook | Logic is in the package `src/ftse_trading/` with entry points in `scripts/`. `notebooks/00_workflow.ipynb` runs download, features, models, simulation and the latest signals | Yes |
+| Dependencies managed | `pyproject.toml` and `uv.lock`, installed with `uv sync` | Yes |
+| Re-runnable on a schedule for the latest data | `scripts/daily_signals.py` scores the latest date. I ran it by hand and in Docker. The Databricks schedule in `resources/daily_job.yml` is defined and deployed but paused, and has never fired, because Databricks refused to start runs on 10 and 11 Dec. The refusal does not name a cause, and it matches the Free Edition limit that other users report. No cron entry is committed | Yes |
+| Two run modes | Download (`data.local --download`) or saved parquet files. See "How to run it" | Yes |
+| Incremental loading | Daily downloads of the last 10 trading days in `src/ftse_trading/data/ingest.py`, merged on ticker and date by `create_auto_cdc_flow` in `pipelines/ftse_pipeline.py`, into Delta tables. Locally, `merge_landing` in `src/ftse_trading/data/local.py` keeps the newest row | Yes |
+
+### 7. Bonus (7)
+
+| Criterion | Evidence | Claimed |
+|---|---|---|
+| Modular, commented code | `src/ftse_trading/` in modules, with 151 tests in `tests/` and a CI workflow in `.github/workflows/ci.yml` | Yes |
+| Broker API | Nothing places orders. The portfolio is on paper | No |
+| Monitoring | `src/ftse_trading/monitoring/checks.py` (freshness, quality, drift), the `signals` and `monitoring` tables written by `scripts/score.py`, and `dashboards/signals.lvdash.json`. The dashboard has never run with data because the score task did not run on Databricks. The Telegram sender is untested | Yes |
+| Containerisation | `Dockerfile`. The image was built and a run scored the latest date | Yes |
+| Cloud deployment | Databricks Asset Bundle (`databricks.yml`, `resources/`), the Lakeflow pipeline `pipelines/ftse_pipeline.py` and the feature store (`scripts/build_features.py`). The daily job ran there on 7 Dec. The final score task did not run, because of the free-tier limit above | Yes |
+| Subjective bonus | For the reviewer to decide | No |
+
+**Total claimed: 32 of 36.** By group: 4 + 4 + 3 + 5 + 7 + 5 + 4. Not claimed: exceptional profitability, broker
+API and the reviewer bonus.
 
 ## Known limitations
 

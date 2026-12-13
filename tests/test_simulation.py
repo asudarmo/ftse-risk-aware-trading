@@ -89,3 +89,20 @@ def test_exposure_matched_benchmark_scales_daily_returns():
     bench = pd.Series([1.0, 1.1, 1.21], index=DAYS[:3])
     out = deepdive.exposure_matched(bench, 0.5)
     assert out.tolist() == pytest.approx([1.0, 1.05, 1.05 * 1.05])
+
+
+def test_vectorised_sim1_takes_the_top_k_every_20th_date_and_pays_the_round_trip_cost():
+    from ftse_trading.models import evaluate
+    from ftse_trading.simulation import vector
+
+    dates = pd.bdate_range("2020-01-01", periods=40)
+    rows = []
+    for d in dates:
+        for ticker, score, ret in [("A", 0.9, 0.10), ("B", 0.8, 0.02), ("C", 0.1, -0.5)]:
+            rows.append((d, ticker, score, ret))
+    frame = pd.DataFrame(rows, columns=["date", "ticker", "s", "fwd_total_return_20d"])
+    cycles = vector.cycle_returns(frame, "s", k=2, every=20)
+    assert list(cycles.index) == [dates[0], dates[20]]
+    assert cycles.iloc[0] == pytest.approx(0.06 - evaluate.COST)
+    summary = vector.measures(cycles)
+    assert summary["cycles"] == 2 and summary["cycle_hit_rate"] == 1.0

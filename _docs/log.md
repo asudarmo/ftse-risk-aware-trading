@@ -142,3 +142,12 @@ with tests (147 pass). The control run gave an identical table. The pinned run a
 forest strategies. README updated, internal labels removed. Schedule stays paused.
 Next: user runs Databricks once on 13 Dec. If it passes, unpause.
 Open: none.
+
+## 2026-12-13 Course requirements table
+
+Done: added a "Course requirements" section to the README, checked against the rubric on GitHub. The vectorised
+sim1 was missing (the rubric's mandatory simulation point), so I added `simulation/vector.py`, a test and
+`outputs/vectorised_sim1.csv`. It is approximate and differs from the exact simulation. The README no longer
+calls `daily_signals.py` a scheduled mode, since no cron entry is committed. Claimed 32 of 36. Not claimed:
+exceptional profitability, broker API, reviewer bonus. 151 tests pass.
+Next: the user's manual Databricks run, then unpause the schedule if it passes.
